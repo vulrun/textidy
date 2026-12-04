@@ -1,0 +1,22 @@
+name: Feature request
+description: Suggest an idea for Textidy.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to do?
+      description: The problem or need, in your own words. "I want to … because …"
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could Textidy help?
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: This works without internet access, accounts or tracking (Textidy has no internet permission).
+          required: true

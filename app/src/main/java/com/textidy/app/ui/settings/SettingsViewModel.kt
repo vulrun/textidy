@@ -1,0 +1,150 @@
+package com.textidy.app.ui.settings
+
+import android.app.Application
+import android.content.Intent
+import android.net.Uri
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.textidy.app.appContainer
+import com.textidy.app.data.AppSettings
+import com.textidy.app.data.StartTab
+import com.textidy.app.data.TextSize
+import com.textidy.app.data.ThemeMode
+import com.textidy.app.work.AutoBackupWorker
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class SettingsViewModel(private val app: Application) : AndroidViewModel(app) {
+    private val c = app.appContainer
+
+    val settings: StateFlow<AppSettings> = c.settings.settings
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppSettings())
+
+    /** Display name of the backup folder; null when none is chosen or access was lost. */
+    val backupFolderName: StateFlow<String?> = c.settings.settings
+        .map { it.backupFolder }
+        .distinctUntilChanged()
+        .map { folder -> folder?.let { c.backup.folderName(Uri.parse(it)) } }
+        .flowOn(Dispatchers.IO)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Text of a running long task (backup, restore, clean-up), or null. */
+    private val _busy = MutableStateFlow<String?>(null)
+    val busy: StateFlow<String?> = _busy.asStateFlow()
+
+    private val _message = MutableStateFlow<String?>(null)
+    val message: StateFlow<String?> = _message.asStateFlow()
+
+    fun messageShown() {
+        _message.value = null
+    }
+
+    // General
+    fun setStartTab(v: StartTab) = update { setStartTab(v) }
+    fun setTextSize(v: TextSize) = update { setTextSize(v) }
+    fun setUse24Hour(v: Boolean) = update { setUse24Hour(v) }
+    fun setSmartReminders(v: Boolean) = update { setSmartReminders(v) }
+
+    // Notifications and sending
+    fun setNotifyPromotions(v: Boolean) = update { setNotifyPromotions(v) }
+    fun setSignature(v: String) = update { setSignature(v) }
+    fun setDeliveryReports(v: Boolean) = update { setDeliveryReports(v) }
+
+    // Message rules. Null switches OTP clean-up off.
+    fun setOtpCleanup(days: Int?) = update { setOtpCleanup(days) }
+    fun setPromoRetentionDays(days: Int) = update { setPromoRetentionDays(days) }
+    fun setBlockedRetentionDays(days: Int) = update { setBlockedRetentionDays(days) }
+
+    // Appearance
+    fun setTheme(v: ThemeMode) = update { setTheme(v) }
+    fun setPureBlack(v: Boolean) = update { setPureBlack(v) }
+    fun setDynamicColor(v: Boolean) = update { setDynamicColor(v) }
+
+    fun cleanUpNow() = runTask("Cleaning up…") {
+        when (val n = c.runCleanupRules(settings.value)) {
+            0 -> "Nothing to clean up"
+            1 -> "Deleted 1 message"
+            else -> "Deleted $n messages"
+        }
+    }
+
+    /** Turns automatic backups on or off. [days] = 0 is off. */
+    fun setAutoBackup(days: Int) = viewModelScope.launch {
+        c.settings.setAutoBackup(days)
+        AutoBackupWorker.schedule(app, days)
+    }
+
+    /**
+     * Saves the folder the user picked and keeps access to it after restarts. When [thenBackUp]
+     * is set the first backup is made straight away; [autoDays] turns automatic backups on.
+     */
+    fun chooseBackupFolder(folder: Uri, autoDays: Int? = null, thenBackUp: Boolean = false) {
+        viewModelScope.launch {
+            val resolver = app.contentResolver
+            val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            try {
+                resolver.takePersistableUriPermission(folder, flags)
+            } catch (e: SecurityException) {
+                _message.value = "Can't save to that folder. Pick another one."
+                return@launch
+            }
+            // Let go of the old folder so the app does not collect grants.
+            settings.value.backupFolder?.let(Uri::parse)?.takeIf { it != folder }?.let { old ->
+                runCatching { resolver.releasePersistableUriPermission(old, flags) }
+            }
+            val days = autoDays ?: settings.value.autoBackupDays
+            c.settings.setAutoBackup(days, folder.toString())
+            AutoBackupWorker.schedule(app, days)
+            if (thenBackUp) backUpNow()
+        }
+    }
+
+    /** Backs up into the backup folder. The screen asks for a folder first when there is none. */
+    fun backUpNow() = runTask("Backing up…") {
+        val result = c.backUpToFolder { _busy.value = "Backing up… $it messages" }
+            ?: return@runTask "Choose a backup folder first"
+        "Backed up ${result.messages} messages"
+    }
+
+    /** One-off backup to a file anywhere (Downloads, Google Drive, another app). */
+    fun saveCopy(uri: Uri) = runTask("Backing up…") {
+        val result = c.backup.export(uri) { _busy.value = "Backing up… $it messages" }
+        c.settings.recordBackup(System.currentTimeMillis(), result.messages, c.backup.sizeOf(uri))
+        "Saved ${result.messages} messages"
+    }
+
+    fun import(uri: Uri) = runTask("Restoring…") {
+        val result = c.backup.import(uri) { _busy.value = "Restoring… $it messages" }
+        "Restored ${result.messages} messages (${result.skipped} already here)"
+    }
+
+    private fun update(block: suspend com.textidy.app.data.SettingsRepository.() -> Unit) {
+        viewModelScope.launch { c.settings.block() }
+    }
+
+    private fun runTask(label: String, block: suspend () -> String) {
+        if (_busy.value != null) return
+        viewModelScope.launch {
+            _busy.value = label
+            _message.value = try {
+                block()
+            } catch (e: SecurityException) {
+                "Can't open the backup folder. Choose it again."
+            } catch (e: Exception) {
+                e.message ?: "Something went wrong"
+            } finally {
+                _busy.value = null
+            }
+        }
+    }
+}

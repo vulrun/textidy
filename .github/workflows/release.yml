@@ -1,0 +1,147 @@
+name: Release
+
+# Push a tag like v0.2.0 (or v0.2.0-beta.1 for a pre-release) to build a signed APK and publish it
+# on the repository's Releases page. One-time setup (signing key and secrets): docs/RELEASING.md.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Work out the version from the tag
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if ! [[ "$TAG" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::Tag '$TAG' must look like v1.2.3 or v1.2.3-beta.1"
+            exit 1
+          fi
+          MAJOR=${BASH_REMATCH[1]} MINOR=${BASH_REMATCH[2]} PATCH=${BASH_REMATCH[3]}
+          if (( MINOR > 99 || PATCH > 99 )); then
+            echo "::error::Minor and patch numbers must be 0-99"
+            exit 1
+          fi
+          VERSION="${TAG#v}"
+          # versionCode must always go up: 1.2.3 -> 10203
+          {
+            echo "TEXTIDY_VERSION_NAME=$VERSION"
+            echo "TEXTIDY_VERSION_CODE=$(( MAJOR * 10000 + MINOR * 100 + PATCH ))"
+            echo "APK=textidy-$VERSION.apk"
+          } >> "$GITHUB_ENV"
+          if [[ -n "${BASH_REMATCH[4]}" ]]; then echo "PRERELEASE=--prerelease" >> "$GITHUB_ENV"; fi
+
+      - name: Restore the signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.TEXTIDY_KEYSTORE_BASE64 }}
+        run: |
+          if [[ -z "$KEYSTORE_BASE64" ]]; then
+            echo "::error::Secret TEXTIDY_KEYSTORE_BASE64 is not set. See docs/RELEASING.md."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
+          echo "TEXTIDY_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+
+      - name: Test and build the signed APK
+        env:
+          TEXTIDY_KEYSTORE_PASSWORD: ${{ secrets.TEXTIDY_KEYSTORE_PASSWORD }}
+          TEXTIDY_KEY_ALIAS: ${{ secrets.TEXTIDY_KEY_ALIAS }}
+          TEXTIDY_KEY_PASSWORD: ${{ secrets.TEXTIDY_KEY_PASSWORD }}
+        run: ./gradlew testReleaseUnitTest assembleRelease
+
+      - name: Remove the signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"
+
+      - name: Check the signature
+        env:
+          # Optional repository variable: the expected certificate fingerprint. When set, a release
+          # signed with any other key is refused, because phones could not update to it.
+          EXPECTED_CERT: ${{ vars.TEXTIDY_CERT_SHA256 }}
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk "$APK"
+          BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BUILD_TOOLS/apksigner" verify --print-certs "$APK" | tee certs.txt
+          CERT=$(grep -m1 'certificate SHA-256 digest' certs.txt | sed 's/.*: //')
+          if [[ -z "$CERT" ]]; then
+            echo "::error::The APK is not signed. Check the signing secrets."
+            exit 1
+          fi
+          if [[ -n "$EXPECTED_CERT" ]]; then
+            WANT=$(echo "$EXPECTED_CERT" | tr -d ': ' | tr 'A-F' 'a-f')
+            if [[ "$CERT" != "$WANT" ]]; then
+              echo "::error::Signed with certificate $CERT but TEXTIDY_CERT_SHA256 is $WANT."
+              exit 1
+            fi
+          fi
+          echo "CERT_SHA256=$CERT" >> "$GITHUB_ENV"
+          sha256sum "$APK" > "$APK.sha256"
+
+      - name: Write the release notes
+        run: |
+          # The matching "## [x.y.z]" section of CHANGELOG.md, if there is one.
+          awk -v head="## [$TEXTIDY_VERSION_NAME]" '
+            index($0, head) == 1 { found = 1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md > notes.md || true
+          if [[ ! -s notes.md ]]; then
+            echo "::warning::CHANGELOG.md has no section for $TEXTIDY_VERSION_NAME"
+          fi
+          cat >> notes.md <<EOF
+
+          ### Install
+
+          Download **$APK** below and open it on your phone. Android may ask you to allow
+          installs from your browser or file manager. Then open Textidy and set it as the default SMS app.
+
+          ### Verify
+
+          | | SHA-256 |
+          |---|---|
+          | \`$APK\` | \`$(cut -d' ' -f1 "$APK.sha256")\` |
+          | Signing certificate | \`$CERT_SHA256\` |
+
+          EOF
+          cat notes.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            # Re-run of a release that already exists: replace its files.
+            gh release upload "$GITHUB_REF_NAME" "$APK" "$APK.sha256" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "$APK" "$APK.sha256" \
+              --verify-tag \
+              --title "Textidy $TEXTIDY_VERSION_NAME" \
+              --notes-file notes.md \
+              --generate-notes \
+              $PRERELEASE
+          fi
+
+      # R8 renames classes in release builds. Keep the mapping to read crash stack traces.
+      - name: Keep the R8 mapping file
+        uses: actions/upload-artifact@v4
+        with:
+          name: mapping-${{ env.TEXTIDY_VERSION_NAME }}
+          path: app/build/outputs/mapping/release/mapping.txt
+          retention-days: 90

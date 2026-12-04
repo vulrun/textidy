@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Keep in step with ui/theme/Color.kt (Brand.Sky, background). -->
+    <color name="brand">#1474D0</color>
+    <color name="ic_launcher_background">#1474D0</color>
+    <color name="window_background">#FBFCFD</color>
+    <color name="window_background_dark">#0E1013</color>
+</resources>

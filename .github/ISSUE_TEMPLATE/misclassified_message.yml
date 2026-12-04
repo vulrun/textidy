@@ -1,0 +1,51 @@
+name: Wrong tab or missed OTP
+description: A message landed in the wrong tab, or an OTP or due date wasn't picked up.
+labels: [detection]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        These reports make the on-device rules better for everyone.
+        **Replace every personal detail** in the message: names, numbers, amounts, account and card digits.
+  - type: input
+    id: sender
+    attributes:
+      label: Sender ID or number
+      description: Business IDs are fine as they are. Replace personal numbers with 98XXXXXX10.
+      placeholder: "AX-BANKXX-S"
+    validations:
+      required: true
+  - type: dropdown
+    id: problem
+    attributes:
+      label: What went wrong?
+      options:
+        - Wrong tab
+        - OTP not found
+        - Wrong number picked as the OTP
+        - A normal number was shown as an OTP
+        - Due date, journey or appointment not picked up
+        - Wrong reminder date or amount
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: expected
+    attributes:
+      label: What did you expect?
+      placeholder: "Transactions tab / OTP 482913 / due on 15 Dec"
+    validations:
+      required: true
+  - type: textarea
+    id: message
+    attributes:
+      label: Message text, with personal details replaced
+      render: text
+      placeholder: "Rs 1,000 debited from A/c XX1234 on 05-12-26. Avl bal Rs 9,999. Not you? Call 1800XXXXXXX"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Textidy version
+      placeholder: "0.1.0"

@@ -1,0 +1,11 @@
+# Normalise line endings so builds behave the same on Windows, macOS and Linux.
+* text=auto eol=lf
+*.bat text eol=crlf
+gradlew text eol=lf
+
+*.jar binary
+*.png binary
+*.jpg binary
+*.webp binary
+*.jks binary
+*.keystore binary

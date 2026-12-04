@@ -1,0 +1,37 @@
+package com.textidy.app.data
+
+import com.textidy.app.ui.util.TimeFormat
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class AppSettingsTest {
+
+    @Test
+    fun noSignatureLeavesTextAlone() {
+        assertEquals("On my way", AppSettings().signed("On my way"))
+        assertEquals("On my way", AppSettings(signature = "   ").signed("On my way"))
+    }
+
+    @Test
+    fun signatureGoesOnItsOwnLine() {
+        val s = AppSettings(signature = " – Sam ")
+        assertEquals("On my way\n– Sam", s.signed("On my way  \n"))
+    }
+
+    @Test
+    fun cleanupRulesAreOffByDefault() {
+        assertFalse(AppSettings().anyCleanupRule)
+        assertTrue(AppSettings(otpAutoDelete = true).anyCleanupRule)
+        assertTrue(AppSettings(promoRetentionDays = 30).anyCleanupRule)
+        assertTrue(AppSettings(blockedRetentionDays = 7).anyCleanupRule)
+    }
+
+    @Test
+    fun clockFollowsTheSetting() {
+        val afternoon = TimeFormat.startOfToday() + (13 * 60 + 45) * 60_000L
+        assertEquals("13:45", TimeFormat.time(afternoon, hour24 = true))
+        assertTrue(TimeFormat.time(afternoon, hour24 = false).startsWith("1:45"))
+    }
+}

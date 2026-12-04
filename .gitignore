@@ -1,0 +1,28 @@
+# Gradle / Android Studio
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.kotlin/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Build outputs copied out of build/
+*.apk
+*.aab
+*.apk.sha256
+mapping.txt
+
+# Signing material: never commit
+*.jks
+*.keystore
+keystore.properties
+
+# Local tool settings
+.claude/settings.local.json
+
+# OS
+.DS_Store
+Thumbs.db
