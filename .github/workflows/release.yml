@@ -140,7 +140,7 @@ jobs:
 
       # R8 renames classes in release builds. Keep the mapping to read crash stack traces.
       - name: Keep the R8 mapping file
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: mapping-${{ env.TEXTIDY_VERSION_NAME }}
           path: app/build/outputs/mapping/release/mapping.txt
