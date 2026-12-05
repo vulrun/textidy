@@ -38,6 +38,14 @@ class AppSettingsTest {
     }
 
     @Test
+    fun updateOnlyShownWhenChecksAreOn() {
+        assertFalse(AppSettings(latestVersion = "0.5.0").updateAvailable("0.4.0"))
+        assertTrue(AppSettings(checkForUpdates = true, latestVersion = "0.5.0").updateAvailable("0.4.0"))
+        assertFalse(AppSettings(checkForUpdates = true, latestVersion = "0.4.0").updateAvailable("0.4.0"))
+        assertFalse(AppSettings(checkForUpdates = true).updateAvailable("0.4.0"))
+    }
+
+    @Test
     fun cleanupRulesAreOffByDefault() {
         assertFalse(AppSettings().anyCleanupRule)
         assertTrue(AppSettings(otpAutoDelete = true).anyCleanupRule)

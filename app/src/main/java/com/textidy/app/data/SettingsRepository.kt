@@ -11,6 +11,8 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.textidy.app.update.Release
+import com.textidy.app.update.UpdateChecker
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
@@ -65,7 +67,17 @@ data class AppSettings(
     val lastBackupAt: Long = 0,
     val lastBackupMessages: Int = 0,
     val lastBackupBytes: Long = 0,
+    /** Off by default: the update check is the app's only use of the internet. */
+    val checkForUpdates: Boolean = false,
+    /** Newest version GitHub reported (0.4.1) and its release page; null before the first check. */
+    val latestVersion: String? = null,
+    val latestVersionUrl: String? = null,
+    val updateCheckedAt: Long = 0,
 ) {
+    /** True when update checks are on and GitHub has a newer version than [currentVersion]. */
+    fun updateAvailable(currentVersion: String): Boolean =
+        checkForUpdates && latestVersion != null && UpdateChecker.isNewer(latestVersion, currentVersion)
+
     /** True when at least one clean-up rule is on. */
     val anyCleanupRule: Boolean get() = otpAutoDelete || promoRetentionDays > 0 || blockedRetentionDays > 0
 
@@ -105,6 +117,10 @@ class SettingsRepository(private val context: Context) {
         val lastBackupAt = longPreferencesKey("last_backup_at")
         val lastBackupMessages = intPreferencesKey("last_backup_messages")
         val lastBackupBytes = longPreferencesKey("last_backup_bytes")
+        val checkForUpdates = booleanPreferencesKey("check_for_updates")
+        val latestVersion = stringPreferencesKey("latest_version")
+        val latestVersionUrl = stringPreferencesKey("latest_version_url")
+        val updateCheckedAt = longPreferencesKey("update_checked_at")
     }
 
     val settings: Flow<AppSettings> = context.settingsStore.data
@@ -132,6 +148,10 @@ class SettingsRepository(private val context: Context) {
                 lastBackupAt = p[Keys.lastBackupAt] ?: defaults.lastBackupAt,
                 lastBackupMessages = p[Keys.lastBackupMessages] ?: defaults.lastBackupMessages,
                 lastBackupBytes = p[Keys.lastBackupBytes] ?: defaults.lastBackupBytes,
+                checkForUpdates = p[Keys.checkForUpdates] ?: defaults.checkForUpdates,
+                latestVersion = p[Keys.latestVersion],
+                latestVersionUrl = p[Keys.latestVersionUrl],
+                updateCheckedAt = p[Keys.updateCheckedAt] ?: defaults.updateCheckedAt,
             )
         }
 
@@ -146,6 +166,25 @@ class SettingsRepository(private val context: Context) {
     suspend fun setBlockedRetentionDays(days: Int) = edit { it[Keys.blockedRetentionDays] = days }
     suspend fun setNotifyPromotions(value: Boolean) = edit { it[Keys.notifyPromotions] = value }
     suspend fun setLockScreen(value: LockScreen) = edit { it[Keys.lockScreen] = value.name }
+
+    /** Turning update checks off also forgets what the last check found. */
+    suspend fun setCheckForUpdates(value: Boolean) = edit {
+        it[Keys.checkForUpdates] = value
+        if (!value) {
+            it.remove(Keys.latestVersion)
+            it.remove(Keys.latestVersionUrl)
+            it.remove(Keys.updateCheckedAt)
+        }
+    }
+
+    /** Saves what an update check found; [release] null means GitHub has no releases. */
+    suspend fun recordUpdateCheck(release: Release?, at: Long) = edit {
+        if (release != null) {
+            it[Keys.latestVersion] = release.version
+            it[Keys.latestVersionUrl] = release.pageUrl
+        }
+        it[Keys.updateCheckedAt] = at
+    }
     suspend fun setSmartReminders(value: Boolean) = edit { it[Keys.smartReminders] = value }
     suspend fun setDeliveryReports(value: Boolean) = edit { it[Keys.deliveryReports] = value }
     suspend fun setTheme(value: ThemeMode) = edit { it[Keys.theme] = value.name }

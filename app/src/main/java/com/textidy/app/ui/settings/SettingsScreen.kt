@@ -42,12 +42,14 @@ import androidx.compose.material.icons.outlined.FormatSize
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material.icons.outlined.SaveAlt
 import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.Update
 import androidx.compose.material.icons.outlined.VpnKey
 import androidx.compose.material3.AlertDialog
@@ -83,6 +85,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.textidy.app.BuildConfig
@@ -119,6 +122,7 @@ fun SettingsScreen(readOnly: Boolean, onSetDefault: () -> Unit, onBack: () -> Un
     val busy by vm.busy.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
     val locationName by vm.backupLocationName.collectAsStateWithLifecycle()
+    val checkingForUpdates by vm.checkingForUpdates.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val hour24 = LocalHour24.current
     val snackbar = remember { SnackbarHostState() }
@@ -133,6 +137,8 @@ fun SettingsScreen(readOnly: Boolean, onSetDefault: () -> Unit, onBack: () -> Un
     val scheme = MaterialTheme.colorScheme
     val colors = TextidyTheme.colors
     val hasLocation = s.backupLocation != null && locationName != null
+    val update = s.latestVersion?.takeIf { s.updateAvailable(vm.currentVersion) }
+    val openUpdate: () -> Unit = { s.latestVersionUrl?.let { context.startActivity(Intent(Intent.ACTION_VIEW, it.toUri())) } }
 
     // A file, not a folder: Google Drive lets apps keep writing to a file but doesn't offer folders.
     val locationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -173,6 +179,10 @@ fun SettingsScreen(readOnly: Boolean, onSetDefault: () -> Unit, onBack: () -> Un
                         iconTint = colors.success,
                     )
                 }
+            }
+            if (update != null) {
+                Spacer(Modifier.height(Spacing.m))
+                RowGroup { UpdateAvailableRow(update, openUpdate) }
             }
 
             SectionLabel("General")
@@ -418,10 +428,35 @@ fun SettingsScreen(readOnly: Boolean, onSetDefault: () -> Unit, onBack: () -> Un
 
             SectionLabel("About")
             AboutCard()
-            if (sourceUrl.isNotBlank()) {
+            if (vm.canCheckForUpdates || sourceUrl.isNotBlank()) {
                 Spacer(Modifier.height(Spacing.m))
                 RowGroup {
-                    GroupRow(
+                    if (vm.canCheckForUpdates) {
+                        GroupSwitchRow(
+                            "Check for updates",
+                            s.checkForUpdates,
+                            vm::setCheckForUpdates,
+                            subtitle = "Once a day, ask GitHub if there's a newer version. Nothing else is sent.",
+                            icon = Icons.Outlined.SystemUpdate,
+                        )
+                        if (s.checkForUpdates) {
+                            GroupDivider()
+                            if (update != null) {
+                                UpdateAvailableRow(update, openUpdate)
+                            } else {
+                                GroupRow(
+                                    if (checkingForUpdates) "Checking…" else "You have the latest version",
+                                    subtitle = updateCheckedLine(s.updateCheckedAt, hour24),
+                                    icon = Icons.Outlined.CheckCircle,
+                                    iconTint = colors.success,
+                                    enabled = !checkingForUpdates,
+                                    onClick = vm::checkForUpdatesNow,
+                                )
+                            }
+                        }
+                        if (sourceUrl.isNotBlank()) GroupDivider()
+                    }
+                    if (sourceUrl.isNotBlank()) GroupRow(
                         "Source code",
                         subtitle = sourceUrl,
                         icon = Icons.Outlined.Code,
@@ -710,6 +745,22 @@ private fun <T> Segmented(
     }
 }
 
+/** "Update available" row: shown at the top of Settings and under About. Opens the release page. */
+@Composable
+private fun UpdateAvailableRow(version: String, onClick: () -> Unit) {
+    GroupRow(
+        "Update available: $version",
+        subtitle = "Download the new version from GitHub",
+        icon = Icons.Outlined.NewReleases,
+        showChevron = true,
+        onClick = onClick,
+    )
+}
+
+private fun updateCheckedLine(at: Long, hour24: Boolean): String =
+    if (at == 0L) "Not checked yet · Tap to check now"
+    else "Checked ${TimeFormat.onDay(at)}, ${TimeFormat.time(at, hour24)} · Tap to check now"
+
 /** App name, version and licence, on the same plain card as the other settings groups. */
 @Composable
 private fun AboutCard() {
@@ -737,7 +788,7 @@ private fun AboutCard() {
                 )
                 Spacer(Modifier.height(Spacing.xs))
                 Text(
-                    "Free and open source · Apache License 2.0\nNo internet access. Your messages stay on this phone.",
+                    "Free and open source · Apache License 2.0\nYour messages never leave this phone.",
                     style = MaterialTheme.typography.bodySmall,
                     color = scheme.onSurfaceVariant,
                 )

@@ -18,5 +18,5 @@ body:
     attributes:
       label: Privacy
       options:
-        - label: This works without internet access, accounts or tracking (Textidy has no internet permission).
+        - label: This works without internet access, accounts or tracking (Textidy only goes online for the optional update check).
           required: true

@@ -292,11 +292,17 @@ See [Message rules](#message-rules) and [Backup and restore](#backup-and-restore
 
 ### About
 
-The version number, the licence and a link to the source code.
+| Setting | What it does |
+|---|---|
+| **Check for updates** | Off by default. When on, Textidy asks GitHub once a day whether a newer version is out. Nothing else is sent. |
+| **Update available** | Shown when there's a newer version (also at the top of Settings, with a dot on **⋮** in the inbox). Opens the release page to download it. |
+| **Source code** | The project on GitHub |
 
 ## Updating, switching apps and uninstalling
 
-**Updating.** Download the newer APK from Releases and install it over the current one. Your
+**Updating.** Turn on **Settings → Check for updates** to hear about new versions: a dot appears on
+**⋮** and **Update available** opens the release page. Download the newer APK from Releases and
+install it over the current one. Your
 settings, stars, reminders and blocked list stay. Android only accepts an update signed with the same
 key, so always download from this project's Releases page.
 
@@ -359,9 +365,9 @@ Some phone makers stop background work to save battery. Set Textidy's battery us
 Yes. No ads, no subscriptions and no paid features. The code is open source under the Apache 2.0 licence.
 
 **Can Textidy read my messages and send them somewhere?**
-It reads them to show them to you, which every SMS app must do. It has no internet permission, so
-Android doesn't allow it to send data anywhere. You can check this in the app's permissions or in the
-[manifest](../app/src/main/AndroidManifest.xml).
+It reads them to show them to you, which every SMS app must do. It never sends them anywhere. The only
+thing that uses the internet is **Check for updates**, which is off unless you turn it on and only asks
+GitHub for the newest version number. See [PRIVACY.md](PRIVACY.md#update-check).
 
 **Does it use AI?**
 No. Sorting, OTP detection and reminders are plain, readable rules that run on your phone.

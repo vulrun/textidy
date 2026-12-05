@@ -159,7 +159,8 @@ which Android won't install.
       notification, and switching the default SMS app away and back.
 - [ ] CHANGELOG.md has a section for the version.
 - [ ] If the Room schema changed: version bumped, migration added, schema JSON committed.
-- [ ] If permissions changed: [PRIVACY.md](PRIVACY.md) updated. Never add `INTERNET`.
+- [ ] If permissions changed: [PRIVACY.md](PRIVACY.md) updated. `INTERNET` is only for the optional
+      update check; nothing else may use it.
 
 ## Play Store (later)
 

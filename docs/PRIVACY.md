@@ -4,9 +4,10 @@
 
 ## In short
 
-Textidy is an SMS app that works entirely on your phone. It has **no internet permission**, so it
-cannot send your messages, contacts or anything else to anyone, including us. There is no account,
-no analytics, no advertising and no crash reporting service.
+Textidy is an SMS app that works entirely on your phone. It never sends your messages, contacts or
+anything else about you to anyone, including us. There is no account, no analytics, no advertising
+and no crash reporting service. The only time it uses the internet is the optional update check
+(below), which is off unless you turn it on.
 
 ## What the app reads, and why
 
@@ -50,10 +51,27 @@ is not encrypted, so keep it somewhere you trust.
 | `RECEIVE_MMS`, `RECEIVE_WAP_PUSH` | Required by Android for every default SMS app. Textidy only uses them to tell you that an MMS arrived. |
 | `READ_CONTACTS` (optional) | Showing contact names. The app works without it. |
 | `POST_NOTIFICATIONS`, `VIBRATE` | Message and reminder notifications |
-| `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK`, `FOREGROUND_SERVICE`, `ACCESS_NETWORK_STATE` | Added by Android's WorkManager library, which Textidy uses to run reminders, message rules and automatic backups on schedule, including after a restart. `ACCESS_NETWORK_STATE` lets a job check whether the phone is online. It doesn't give network access, and Textidy has no job that needs it. |
+| `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK`, `FOREGROUND_SERVICE`, `ACCESS_NETWORK_STATE` | Added by Android's WorkManager library, which Textidy uses to run reminders, message rules and automatic backups on schedule, including after a restart. `ACCESS_NETWORK_STATE` lets the daily update check (if you turned it on) wait until the phone is online. |
+| `INTERNET` | Only the optional update check. See [Update check](#update-check). |
 
-There is **no `INTERNET` permission**. You can confirm this in Android settings → Apps → Textidy →
-Permissions, or in the [manifest](../app/src/main/AndroidManifest.xml).
+You can see these in Android settings → Apps → Textidy → Permissions, or in the
+[manifest](../app/src/main/AndroidManifest.xml).
+
+## Update check
+
+**Settings → About → Check for updates** is **off** by default. Until you turn it on, Textidy makes
+no network connections at all.
+
+When it's on, Textidy asks GitHub's public API for the newest Textidy release
+(`api.github.com/repos/<owner>/textidy/releases/latest`) when you turn it on, when you tap the check
+row, and about once a day after that. The request contains no messages, contacts, settings or
+identifiers: only what any web request has, such as your IP address, which GitHub sees under its own
+[privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
+Textidy keeps only the version number, the release page link and when it checked. Turning the switch
+off stops the checks and forgets that information.
+
+Textidy never downloads or installs anything by itself: **Update available** opens the release page
+in your browser.
 
 ## Text messages and costs
 
