@@ -9,6 +9,8 @@ before tagging (see [docs/RELEASING.md](docs/RELEASING.md)).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-05
+
 ### Changed
 
 - Back up now and automatic backups can save to Google Drive. Choose the backup file once (for example
