@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="notif_accent">#8DC5FF</color>
+    <color name="notif_muted">#C4C7C5</color>
+    <color name="notif_debit">#FF8A80</color>
+    <color name="notif_credit">#5FD39A</color>
+</resources>

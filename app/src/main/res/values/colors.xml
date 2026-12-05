@@ -5,4 +5,11 @@
     <color name="ic_launcher_background">#1474D0</color>
     <color name="window_background">#FBFCFD</color>
     <color name="window_background_dark">#0E1013</color>
+
+    <!-- OTP and payment notification cards; dark versions in values-night. Keep in step with
+         ui/theme/Color.kt (primary, error, success). -->
+    <color name="notif_accent">#1474D0</color>
+    <color name="notif_muted">#5F6368</color>
+    <color name="notif_debit">#C4302B</color>
+    <color name="notif_credit">#1E8E5A</color>
 </resources>

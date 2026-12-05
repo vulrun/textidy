@@ -3,6 +3,7 @@ package com.textidy.app.sms
 import android.content.Context
 import com.textidy.app.classify.MessageClassifier
 import com.textidy.app.classify.OtpExtractor
+import com.textidy.app.classify.PaymentExtractor
 import com.textidy.app.classify.ReminderExtractor
 import com.textidy.app.classify.SenderInfo
 import com.textidy.app.data.ContactResolver
@@ -49,6 +50,7 @@ class IncomingMessageProcessor(
         }
 
         val otp = if (kind == MessageKind.OTP) OtpExtractor.extract(body) else null
+        val payment = if (kind == MessageKind.TRANSACTION) PaymentExtractor.extract(body) else null
         val channel = when {
             otp != null -> Notifier.CH_OTP
             isContact -> Notifier.CH_PERSONAL
@@ -61,7 +63,9 @@ class IncomingMessageProcessor(
         }
         if (channel == Notifier.CH_PROMOTIONS && !prefs.notifyPromotions) return
 
-        notifier.showMessage(key, address, body, channel, otp, threadId)
+        // A payment from a sender the user treats as personal stays a normal conversation.
+        val paymentCard = payment?.takeIf { channel == Notifier.CH_TRANSACTIONS }
+        notifier.showMessage(key, address, body, channel, otp, threadId, messageId, paymentCard)
     }
 
     private suspend fun createReminder(address: String, body: String, messageId: Long, key: String) {

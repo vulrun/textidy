@@ -121,7 +121,8 @@ large chip with a **Copy** button:
 
 - in the inbox row,
 - in the conversation,
-- in the notification, so you can copy it without opening the app.
+- in the notification, where the code is shown in large type with **Copy** and **Delete** buttons, so
+  you can copy it and get rid of the message without opening the app.
 
 The OTP notification removes itself after 15 minutes, since the code has usually expired by then.
 
@@ -164,7 +165,15 @@ sound and importance in **Settings → Notification settings**:
 | Reminders | Pops up with sound |
 | General | Things like a failed send |
 
-Message notifications have **Reply** and **Mark as read** buttons. OTP notifications add **Copy**.
+Message notifications have **Reply** and **Mark as read** buttons.
+
+OTP notifications show the code in large type with **Copy** and **Delete**. Delete removes that one
+message.
+
+When a bank, card, wallet or UPI message says money has been debited or credited, the notification shows
+the amount in large type (red for a debit, green for a credit) with the account's last digits and a
+**Mark read** button. Bills, payment requests, failed payments and future debits stay ordinary
+notifications. Expand any of these notifications to read the whole message.
 
 Promotions don't notify at all unless you turn on **Notify for promotions**. They still arrive in the
 Promotions tab.
