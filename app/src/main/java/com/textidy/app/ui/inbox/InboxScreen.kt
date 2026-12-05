@@ -32,6 +32,8 @@ import androidx.compose.material.icons.outlined.MarkEmailRead
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -108,6 +110,7 @@ fun InboxScreen(
     vm: InboxViewModel = viewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
+    val updateAvailable by vm.updateAvailable.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val tabs = Category.entries
     // One page per inbox tab, then Starred last.
@@ -157,7 +160,12 @@ fun InboxScreen(
                 actions = {
                     IconButton(onClick = onSearch) { Icon(Icons.Outlined.Search, "Search") }
                     Box {
-                        IconButton(onClick = { menuOpen = true }) { Icon(Icons.Outlined.MoreVert, "More options") }
+                        IconButton(onClick = { menuOpen = true }) {
+                            // A dot when a new version is out; Settings has the download.
+                            BadgedBox(badge = { if (updateAvailable) Badge(containerColor = MaterialTheme.colorScheme.primary) }) {
+                                Icon(Icons.Outlined.MoreVert, if (updateAvailable) "More options, update available" else "More options")
+                            }
+                        }
                         DropdownMenu(
                             expanded = menuOpen,
                             onDismissRequest = { menuOpen = false },
@@ -197,6 +205,7 @@ fun InboxScreen(
                             DropdownMenuItem(
                                 text = { Text("Settings") },
                                 leadingIcon = { Icon(Icons.Outlined.Settings, null) },
+                                trailingIcon = { if (updateAvailable) Badge(containerColor = MaterialTheme.colorScheme.primary) },
                                 onClick = { menuOpen = false; onSettings() },
                             )
                         }

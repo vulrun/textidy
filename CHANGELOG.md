@@ -16,6 +16,13 @@ before tagging (see [docs/RELEASING.md](docs/RELEASING.md)).
 - **Settings → Lock screen**: OTP and payment notifications are now kept off the lock screen until you
   unlock (they still make their sound). Choose **Hide all messages** to hide every message notification,
   or **Follow phone setting** to show them as before.
+- **Settings → About → Check for updates**, off by default. When on, Textidy asks GitHub once a day
+  for the newest version; a dot on **⋮** and **Update available** in Settings open the release page.
+
+### Changed
+
+- Textidy now has the internet permission, used only by the optional update check. Until you turn it
+  on, the app makes no network connections. See docs/PRIVACY.md.
 
 ## [0.3.0] - 2026-12-05
 

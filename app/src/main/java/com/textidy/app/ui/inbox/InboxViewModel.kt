@@ -3,6 +3,7 @@ package com.textidy.app.ui.inbox
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.textidy.app.BuildConfig
 import com.textidy.app.appContainer
 import com.textidy.app.data.StartTab
 import com.textidy.app.data.db.BlockedSender
@@ -17,7 +18,9 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -54,6 +57,12 @@ class InboxViewModel(app: Application) : AndroidViewModel(app) {
             InboxState(loading = false, conversations = grouped, unread = unread, upcomingReminders = reminders)
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), InboxState())
+
+    /** A newer version is on GitHub (only known when Check for updates is on): ⋮ shows a dot. */
+    val updateAvailable: StateFlow<Boolean> = c.settings.settings
+        .map { it.updateAvailable(BuildConfig.VERSION_NAME) }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     fun refresh() {
         refresh.value++

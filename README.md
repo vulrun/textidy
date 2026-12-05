@@ -5,7 +5,8 @@ and keeps everything on your phone.
 
 Bank alerts, OTPs, delivery updates and offers no longer bury the messages from people.
 Textidy puts each kind in its own tab, pulls out the code you need to copy, turns bill due dates into
-reminders and keeps promotions quiet. It has no internet permission, no account, no ads and no tracking.
+reminders and keeps promotions quiet. Your messages never leave the phone: no account, no ads and no
+tracking, and the only internet use is an optional update check that is off unless you turn it on.
 
 > Textidy is an independent project. It is not affiliated with, endorsed by or based on the code of
 > any other messaging app.
@@ -40,7 +41,9 @@ The [User guide](docs/USER_GUIDE.md) explains every feature and setting.
 
 ## Privacy
 
-- **No internet permission.** The app cannot send your messages or anything else to a server.
+- **Your messages never leave the phone.** The internet permission is used only by the optional
+  **Check for updates** (off by default), which asks GitHub for the newest version number and sends
+  nothing else.
 - **No account, analytics, ads or trackers.**
 - **Sorting happens on the phone** with plain rules you can read in
   [`classify/`](app/src/main/java/com/textidy/app/classify).

@@ -7,8 +7,8 @@ Thanks for helping! Bug reports, detection rules, translations and code are all 
 - **Write your own code.** Do not copy code, images or text from other apps, including
   decompiled ones. Contributions must be your own work, or properly licensed open-source code
   with its license kept intact.
-- **Privacy first.** No analytics, trackers, ads or network calls. The app has no INTERNET
-  permission and should stay that way.
+- **Privacy first.** No analytics, trackers or ads. The only network call is the optional update
+  check (off by default, `update/UpdateChecker.kt`); `INTERNET` must not be used for anything else.
 - **Keep it small.** Prefer plain Kotlin and AndroidX over new dependencies.
 - **No real personal data.** Never paste real messages, phone numbers, names or account numbers into
   issues, tests or screenshots. Make up realistic ones instead (`XX1234`, `Rs 1,000`, `98XXXXXX10`).

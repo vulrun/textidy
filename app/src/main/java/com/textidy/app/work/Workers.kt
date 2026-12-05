@@ -5,6 +5,7 @@ import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
@@ -13,6 +14,7 @@ import androidx.work.workDataOf
 import com.textidy.app.appContainer
 import com.textidy.app.data.db.ReminderStatus
 import com.textidy.app.sms.DefaultSmsHelper
+import java.io.IOException
 import java.time.Duration
 import java.time.LocalDate
 import java.time.ZoneId
@@ -109,6 +111,41 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
                 .setConstraints(Constraints.Builder().setRequiresBatteryNotLow(true).setRequiresStorageNotLow(true).build())
                 .build()
             manager.enqueueUniquePeriodicWork(NAME, ExistingPeriodicWorkPolicy.UPDATE, request)
+        }
+    }
+}
+
+/** Asks GitHub once a day whether a newer Textidy is out, while Check for updates is on. */
+class UpdateCheckWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        val container = applicationContext.appContainer
+        if (!container.settings.current().checkForUpdates) return Result.success()
+        return try {
+            container.settings.recordUpdateCheck(container.updates.latest(), System.currentTimeMillis())
+            Result.success()
+        } catch (e: IOException) {
+            Result.retry()
+        }
+    }
+
+    companion object {
+        private const val NAME = "update-check"
+
+        /**
+         * Starts or stops the daily check. The first one runs a day from now: Settings checks
+         * straight away when the switch is turned on.
+         */
+        fun schedule(context: Context, enabled: Boolean) {
+            val manager = WorkManager.getInstance(context)
+            if (!enabled) {
+                manager.cancelUniqueWork(NAME)
+                return
+            }
+            val request = PeriodicWorkRequestBuilder<UpdateCheckWorker>(1, TimeUnit.DAYS)
+                .setInitialDelay(1, TimeUnit.DAYS)
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .build()
+            manager.enqueueUniquePeriodicWork(NAME, ExistingPeriodicWorkPolicy.KEEP, request)
         }
     }
 }

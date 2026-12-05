@@ -5,13 +5,16 @@ import android.content.Intent
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.textidy.app.BuildConfig
 import com.textidy.app.appContainer
 import com.textidy.app.data.AppSettings
 import com.textidy.app.data.LockScreen
 import com.textidy.app.data.StartTab
 import com.textidy.app.data.TextSize
 import com.textidy.app.data.ThemeMode
+import com.textidy.app.update.UpdateChecker
 import com.textidy.app.work.AutoBackupWorker
+import com.textidy.app.work.UpdateCheckWorker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,6 +27,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.FileNotFoundException
+import java.io.IOException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SettingsViewModel(private val app: Application) : AndroidViewModel(app) {
@@ -49,6 +53,37 @@ class SettingsViewModel(private val app: Application) : AndroidViewModel(app) {
 
     fun messageShown() {
         _message.value = null
+    }
+
+    // Updates. Only builds from a GitHub repository can check.
+    val currentVersion: String = BuildConfig.VERSION_NAME
+    val canCheckForUpdates: Boolean = c.updates.canCheck
+
+    private val _checkingForUpdates = MutableStateFlow(false)
+    val checkingForUpdates: StateFlow<Boolean> = _checkingForUpdates.asStateFlow()
+
+    fun setCheckForUpdates(on: Boolean) = viewModelScope.launch {
+        c.settings.setCheckForUpdates(on)
+        UpdateCheckWorker.schedule(app, on)
+        if (on) checkForUpdatesNow()
+    }
+
+    fun checkForUpdatesNow() {
+        if (_checkingForUpdates.value) return
+        viewModelScope.launch {
+            _checkingForUpdates.value = true
+            try {
+                val release = c.updates.latest()
+                c.settings.recordUpdateCheck(release, System.currentTimeMillis())
+                if (release == null || !UpdateChecker.isNewer(release.version, currentVersion)) {
+                    _message.value = "You have the latest version"
+                }
+            } catch (e: IOException) {
+                _message.value = "Couldn't reach GitHub. Try again later."
+            } finally {
+                _checkingForUpdates.value = false
+            }
+        }
     }
 
     // General

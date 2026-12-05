@@ -7,8 +7,9 @@ How Textidy is put together, for people changing the code. For the visual rules 
 
 - **Android owns the messages.** SMS live in the system provider (`content://sms`). Textidy reads and
   writes them there and never copies the inbox into its own database. Switching SMS apps loses nothing.
-- **Everything on the device.** There's no `INTERNET` permission, and none may be added
-  (see [CONTRIBUTING.md](../CONTRIBUTING.md)).
+- **Everything on the device.** Messages and everything about them stay on the phone. `INTERNET` is
+  there only for the optional update check (`update/UpdateChecker.kt`, off by default) and may not
+  be used for anything else (see [CONTRIBUTING.md](../CONTRIBUTING.md)).
 - **Plain rules, not models.** Classification is readable Kotlin with unit tests, in `classify/`.
 - **Small.** Kotlin, Jetpack Compose and a few AndroidX libraries. No DI framework, no networking or
   analytics SDKs.

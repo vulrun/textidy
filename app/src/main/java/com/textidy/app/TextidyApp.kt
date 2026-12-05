@@ -13,6 +13,7 @@ import com.textidy.app.data.db.AppDatabase
 import com.textidy.app.notify.Notifier
 import com.textidy.app.sms.IncomingMessageProcessor
 import com.textidy.app.sms.SmsSender
+import com.textidy.app.update.UpdateChecker
 import com.textidy.app.work.CleanupWorker
 
 class TextidyApp : Application() {
@@ -39,6 +40,7 @@ class AppContainer(context: Context) {
     val sender = SmsSender(app, smsRepository, settings)
     val incoming = IncomingMessageProcessor(app, smsRepository, database, settings, contacts, notifier)
     val backup = BackupManager(app, database)
+    val updates = UpdateChecker(app.getString(R.string.source_url))
 
     /**
      * Applies the message rules that are switched on in [s]: old OTPs from businesses, old
