@@ -32,7 +32,7 @@ follow the prompts. Then open Textidy and tap **Set as default SMS app**.
 | **Message rules** | Optionally delete old OTPs, old promotions and old messages from blocked senders, automatically or with **Clean up now**. Starred messages are always kept. |
 | **Blocking** | Blocked senders are hidden and silent; their messages are kept in case you need them. |
 | **Starred, unread and search** | Star important messages, see everything unread in one list, search across all messages. |
-| **Quick reply** | Reply, copy an OTP or mark as read straight from the notification. |
+| **Clear notifications** | OTPs show the code in large type with **Copy** and **Delete**; debits and credits show the amount in red or green with **Mark read**. Reply to people straight from the notification. |
 | **Backup and restore** | Automatic daily, weekly or monthly backups, and one-tap **Back up now**, to a file you pick once, including in Google Drive. Plus one-off copies to anywhere the file picker can save. |
 | **Your way** | Light, dark, pure black and wallpaper-colour themes, text size, 12/24-hour time, the tab to open on and a signature. |
 

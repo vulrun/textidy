@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- OTP and payment notification card, shown inside the system's notification frame
+     (DecoratedCustomViewStyle). Notifier shows one headline and the buttons that apply, and the
+     message text only in the expanded card. Labels are set in code. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:baselineAligned="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <!-- The OTP; debit and credit amounts use their own colours. -->
+            <TextView
+                android:id="@+id/headline"
+                style="@style/NotificationCard.Headline"
+                android:letterSpacing="0.06" />
+
+            <TextView
+                android:id="@+id/headline_debit"
+                style="@style/NotificationCard.Headline"
+                android:textColor="@color/notif_debit"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/headline_credit"
+                style="@style/NotificationCard.Headline"
+                android:textColor="@color/notif_credit"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/subtitle"
+                style="@style/NotificationCard.Subtitle" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/copy"
+            style="@style/NotificationCard.Button"
+            android:drawableTop="@drawable/ic_notif_copy"
+            android:drawableTint="@color/notif_accent"
+            android:textColor="@color/notif_accent"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/delete"
+            style="@style/NotificationCard.Button"
+            android:drawableTop="@drawable/ic_notif_delete"
+            android:drawableTint="@color/notif_muted"
+            android:textColor="@color/notif_muted"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/mark_read"
+            style="@style/NotificationCard.Button"
+            android:drawableTop="@drawable/ic_notif_done"
+            android:drawableTint="@color/notif_accent"
+            android:textColor="@color/notif_accent"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/body"
+        style="@style/NotificationCard.Body"
+        android:visibility="gone" />
+</LinearLayout>

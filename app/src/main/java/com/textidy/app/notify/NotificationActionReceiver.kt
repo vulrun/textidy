@@ -25,6 +25,13 @@ class NotificationActionReceiver : BroadcastReceiver() {
                 if (key != null) container.notifier.cancelConversation(key)
             }
 
+            Notifier.ACTION_DELETE_MESSAGE -> runAsync {
+                val id = intent.getLongExtra(Notifier.EXTRA_MESSAGE_ID, -1)
+                if (key == null || id <= 0) return@runAsync
+                container.smsRepository.deleteMessages(listOf(id))
+                container.notifier.cancelConversation(key)
+            }
+
             Notifier.ACTION_MARK_READ -> runAsync {
                 if (key == null) return@runAsync
                 container.smsRepository.markRead(container.smsRepository.resolveThreadIds(key))

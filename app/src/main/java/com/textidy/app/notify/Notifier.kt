@@ -8,6 +8,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.view.View
+import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.Person
@@ -15,6 +17,7 @@ import androidx.core.app.RemoteInput
 import androidx.core.content.ContextCompat
 import com.textidy.app.MainActivity
 import com.textidy.app.R
+import com.textidy.app.classify.Payment
 import com.textidy.app.classify.SenderInfo
 import com.textidy.app.data.ContactResolver
 import com.textidy.app.data.SmsRepository
@@ -33,6 +36,11 @@ class Notifier(
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
             PackageManager.PERMISSION_GRANTED
 
+    /**
+     * Shows a received message. An OTP or a payment gets a card with the code or amount in large
+     * type and its buttons in the card ([otpCard], [paymentCard]); anything else is a conversation.
+     * [messageId] is the stored SMS, for the OTP card's Delete button; -1 when it couldn't be stored.
+     */
     suspend fun showMessage(
         key: String,
         address: String,
@@ -40,6 +48,8 @@ class Notifier(
         channel: String,
         otp: String?,
         threadId: Long,
+        messageId: Long = -1,
+        payment: Payment? = null,
     ) {
         if (!canNotify()) return
         val name = contacts.nameFor(address) ?: SenderInfo.displayName(address)
@@ -52,20 +62,13 @@ class Notifier(
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setAutoCancel(true)
             .setContentIntent(openConversation(key, id))
-            .addAction(0, "Mark as read", action(ACTION_MARK_READ, key, id))
 
         if (otp != null) {
-            builder
-                .setContentTitle("$otp · $name")
-                .setContentText(body)
-                .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-                .setTimeoutAfter(OTP_NOTIFICATION_TIMEOUT_MS)
-                .addAction(
-                    0,
-                    "Copy $otp",
-                    action(ACTION_COPY_OTP, key, id) { putExtra(EXTRA_OTP, otp) },
-                )
+            otpCard(builder, key, id, name, body, otp, messageId)
+        } else if (payment != null) {
+            paymentCard(builder, key, id, name, body, payment)
         } else {
+            builder.addAction(0, "Mark as read", action(ACTION_MARK_READ, key, id))
             val sender = Person.Builder().setName(name).setKey(key).build()
             val style = NotificationCompat.MessagingStyle(Person.Builder().setName("You").build())
             val unread = if (threadId > 0) repo.unreadMessages(listOf(threadId), 6) else emptyList()
@@ -80,6 +83,90 @@ class Notifier(
         if (SenderInfo.canReply(address)) builder.addAction(replyAction(key, address, id))
 
         manager.notifySafely(id, builder)
+    }
+
+    /** OTP card: the code, who sent it, Copy and Delete (Mark read if the message can't be deleted). */
+    private fun otpCard(
+        builder: NotificationCompat.Builder,
+        key: String,
+        id: Int,
+        name: String,
+        body: String,
+        otp: String,
+        messageId: Long,
+    ) {
+        val copy = action(ACTION_COPY_OTP, key, id) { putExtra(EXTRA_OTP, otp) }
+        val delete = if (messageId > 0) action(ACTION_DELETE_MESSAGE, key, id) { putExtra(EXTRA_MESSAGE_ID, messageId) } else null
+        val markRead = action(ACTION_MARK_READ, key, id)
+        val subtitle = "OTP from $name"
+        fun card(expanded: Boolean) = cardView(R.id.headline, otp, subtitle, body.takeIf { expanded }).apply {
+            button(R.id.copy, "Copy", copy)
+            if (delete != null) button(R.id.delete, "Delete", delete)
+            else button(R.id.mark_read, "Read", markRead)
+        }
+        builder
+            // Text for the lock screen, watches and accessibility; the card replaces it on the phone.
+            .setContentTitle("$otp · $name")
+            .setContentText(body)
+            .setStyle(NotificationCompat.DecoratedCustomViewStyle())
+            .setCustomContentView(card(expanded = false))
+            .setCustomBigContentView(card(expanded = true))
+            .setTimeoutAfter(OTP_NOTIFICATION_TIMEOUT_MS)
+            .extend(
+                NotificationCompat.WearableExtender()
+                    .addAction(NotificationCompat.Action(0, "Copy $otp", copy))
+                    .addAction(NotificationCompat.Action(0, if (delete != null) "Delete" else "Mark as read", delete ?: markRead)),
+            )
+    }
+
+    /** Payment card: the amount in red (debit) or green (credit), the account and sender, Mark read. */
+    private fun paymentCard(
+        builder: NotificationCompat.Builder,
+        key: String,
+        id: Int,
+        name: String,
+        body: String,
+        payment: Payment,
+    ) {
+        val markRead = action(ACTION_MARK_READ, key, id)
+        val debit = payment.direction == Payment.Direction.DEBIT
+        val account = payment.account?.let { "••$it" }
+        val subtitle = when {
+            debit && account != null -> "Debited from $account · $name"
+            debit -> "Debited · $name"
+            account != null -> "Credited to $account · $name"
+            else -> "Credited · $name"
+        }
+        val headline = if (debit) R.id.headline_debit else R.id.headline_credit
+        fun card(expanded: Boolean) = cardView(headline, payment.formattedAmount, subtitle, body.takeIf { expanded }).apply {
+            button(R.id.mark_read, "Mark read", markRead)
+        }
+        builder
+            .setContentTitle("${payment.formattedAmount} ${if (debit) "debited" else "credited"} · $name")
+            .setContentText(body)
+            .setStyle(NotificationCompat.DecoratedCustomViewStyle())
+            .setCustomContentView(card(expanded = false))
+            .setCustomBigContentView(card(expanded = true))
+            .extend(NotificationCompat.WearableExtender().addAction(NotificationCompat.Action(0, "Mark as read", markRead)))
+    }
+
+    /** The card layout with one headline shown; [body] (the full message) only in the expanded card. */
+    private fun cardView(headlineId: Int, headline: String, subtitle: String, body: String?) =
+        RemoteViews(context.packageName, R.layout.notification_card).apply {
+            if (headlineId != R.id.headline) setViewVisibility(R.id.headline, View.GONE)
+            setViewVisibility(headlineId, View.VISIBLE)
+            setTextViewText(headlineId, headline)
+            setTextViewText(R.id.subtitle, subtitle)
+            if (body != null) {
+                setViewVisibility(R.id.body, View.VISIBLE)
+                setTextViewText(R.id.body, body)
+            }
+        }
+
+    private fun RemoteViews.button(id: Int, label: String, intent: PendingIntent) {
+        setViewVisibility(id, View.VISIBLE)
+        setTextViewText(id, label)
+        setOnClickPendingIntent(id, intent)
     }
 
     fun cancelConversation(key: String) = manager.cancel(notificationId(key))
@@ -207,12 +294,14 @@ class Notifier(
 
         const val ACTION_MARK_READ = "com.textidy.app.MARK_READ"
         const val ACTION_COPY_OTP = "com.textidy.app.COPY_OTP"
+        const val ACTION_DELETE_MESSAGE = "com.textidy.app.DELETE_MESSAGE"
         const val ACTION_REPLY = "com.textidy.app.REPLY"
         const val ACTION_REMINDER_DONE = "com.textidy.app.REMINDER_DONE"
 
         const val EXTRA_CONVERSATION_KEY = "conversation_key"
         const val EXTRA_ADDRESS = "address"
         const val EXTRA_OTP = "otp"
+        const val EXTRA_MESSAGE_ID = "message_id"
         const val EXTRA_REMINDER_ID = "reminder_id"
         const val KEY_REPLY_TEXT = "reply_text"
 
