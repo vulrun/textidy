@@ -61,7 +61,6 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
@@ -75,7 +74,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -683,41 +681,37 @@ private fun <T> Segmented(
     }
 }
 
+/** App name, version and licence, on the same plain card as the other settings groups. */
 @Composable
 private fun AboutCard() {
-    Surface(
-        shape = MaterialTheme.shapes.large,
-        color = Color.Transparent,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.screen),
-    ) {
-        Box(Modifier.background(Brush.linearGradient(TextidyTheme.colors.brandGradient))) {
-            Row(Modifier.padding(Spacing.l + 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier.size(56.dp).clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.16f)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        painterResource(R.drawable.ic_launcher_foreground),
-                        null,
-                        tint = Color.White,
-                        modifier = Modifier.requiredSize(76.dp),
-                    )
-                }
-                Spacer(Modifier.width(Spacing.l))
-                Column {
-                    Text("Textidy", style = MaterialTheme.typography.titleLarge, color = Color.White)
-                    Text(
-                        "Version ${BuildConfig.VERSION_NAME}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Color.White.copy(alpha = 0.85f),
-                    )
-                    Spacer(Modifier.height(Spacing.xs))
-                    Text(
-                        "Free and open source · Apache License 2.0\nNo internet access. Your messages stay on this phone.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.75f),
-                    )
-                }
+    val scheme = MaterialTheme.colorScheme
+    RowGroup {
+        Row(Modifier.padding(Spacing.l), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(56.dp).clip(RoundedCornerShape(18.dp)).background(scheme.primary.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painterResource(R.drawable.ic_launcher_foreground),
+                    null,
+                    tint = scheme.primary,
+                    modifier = Modifier.requiredSize(76.dp),
+                )
+            }
+            Spacer(Modifier.width(Spacing.l))
+            Column {
+                Text("Textidy", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
+                Text(
+                    "Version ${BuildConfig.VERSION_NAME}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = scheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(Spacing.xs))
+                Text(
+                    "Free and open source · Apache License 2.0\nNo internet access. Your messages stay on this phone.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                )
             }
         }
     }
