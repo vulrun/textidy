@@ -40,6 +40,7 @@ class Notifier(
      * Shows a received message. An OTP or a payment gets a card with the code or amount in large
      * type and its buttons in the card ([otpCard], [paymentCard]); anything else is a conversation.
      * [messageId] is the stored SMS, for the OTP card's Delete button; -1 when it couldn't be stored.
+     * [hideOnLockScreen] keeps the notification off a secured lock screen until the phone is unlocked.
      */
     suspend fun showMessage(
         key: String,
@@ -50,6 +51,7 @@ class Notifier(
         threadId: Long,
         messageId: Long = -1,
         payment: Payment? = null,
+        hideOnLockScreen: Boolean = false,
     ) {
         if (!canNotify()) return
         val name = contacts.nameFor(address) ?: SenderInfo.displayName(address)
@@ -59,7 +61,9 @@ class Notifier(
             .setSmallIcon(R.drawable.ic_stat_message)
             .setColor(ContextCompat.getColor(context, R.color.brand))
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
-            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            // SECRET: not shown on a secured lock screen at all. PRIVATE: the phone's own lock
+            // screen setting decides whether the content is shown.
+            .setVisibility(if (hideOnLockScreen) NotificationCompat.VISIBILITY_SECRET else NotificationCompat.VISIBILITY_PRIVATE)
             .setAutoCancel(true)
             .setContentIntent(openConversation(key, id))
 

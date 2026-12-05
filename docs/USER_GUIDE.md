@@ -175,6 +175,11 @@ the amount in large type (red for a debit, green for a credit) with the account'
 **Mark read** button. Bills, payment requests, failed payments and future debits stay ordinary
 notifications. Expand any of these notifications to read the whole message.
 
+OTP and payment notifications don't appear on the lock screen; they make their sound and show once
+you unlock. Change this in **Settings → Lock screen**: **Hide all messages** keeps every message
+notification off the lock screen, and **Follow phone setting** leaves it to your phone's own lock screen
+settings. Hiding needs a screen lock (PIN, pattern, password or fingerprint).
+
 Promotions don't notify at all unless you turn on **Notify for promotions**. They still arrive in the
 Promotions tab.
 
@@ -263,6 +268,7 @@ A backup file contains your messages in plain text. Store it somewhere you trust
 | Setting | What it does |
 |---|---|
 | **Notify for promotions** | Let offers make a sound. Off by default. |
+| **Lock screen** | Which message notifications stay off the lock screen until you unlock: **Hide codes and payments** (the default), **Hide all messages**, or **Follow phone setting** |
 | **Notification settings** | Android's per-channel settings for Textidy |
 
 ### Sending

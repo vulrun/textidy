@@ -51,6 +51,8 @@ class NotificationPreviewReceiver : BroadcastReceiver() {
                     // No SMS has this id, so the preview's Delete button only dismisses it.
                     messageId = Long.MAX_VALUE,
                     payment = PaymentExtractor.extract(body).takeIf { channel == Notifier.CH_TRANSACTIONS },
+                    // Every sample is an OTP or a payment, so the lock screen setting applies as to real ones.
+                    hideOnLockScreen = context.appContainer.settings.current().hidesOnLockScreen(sensitive = true),
                 )
             } finally {
                 pending.finish()

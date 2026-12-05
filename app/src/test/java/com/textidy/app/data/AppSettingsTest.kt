@@ -21,6 +21,23 @@ class AppSettingsTest {
     }
 
     @Test
+    fun lockScreenHidesCodesAndPaymentsByDefault() {
+        val s = AppSettings()
+        assertTrue(s.hidesOnLockScreen(sensitive = true))
+        assertFalse(s.hidesOnLockScreen(sensitive = false))
+    }
+
+    @Test
+    fun lockScreenChoices() {
+        val phone = AppSettings(lockScreen = LockScreen.FOLLOW_PHONE)
+        assertFalse(phone.hidesOnLockScreen(sensitive = true))
+        assertFalse(phone.hidesOnLockScreen(sensitive = false))
+        val all = AppSettings(lockScreen = LockScreen.HIDE_ALL)
+        assertTrue(all.hidesOnLockScreen(sensitive = true))
+        assertTrue(all.hidesOnLockScreen(sensitive = false))
+    }
+
+    @Test
     fun cleanupRulesAreOffByDefault() {
         assertFalse(AppSettings().anyCleanupRule)
         assertTrue(AppSettings(otpAutoDelete = true).anyCleanupRule)

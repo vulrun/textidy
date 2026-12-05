@@ -7,6 +7,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.textidy.app.appContainer
 import com.textidy.app.data.AppSettings
+import com.textidy.app.data.LockScreen
 import com.textidy.app.data.StartTab
 import com.textidy.app.data.TextSize
 import com.textidy.app.data.ThemeMode
@@ -58,6 +59,7 @@ class SettingsViewModel(private val app: Application) : AndroidViewModel(app) {
 
     // Notifications and sending
     fun setNotifyPromotions(v: Boolean) = update { setNotifyPromotions(v) }
+    fun setLockScreen(v: LockScreen) = update { setLockScreen(v) }
     fun setSignature(v: String) = update { setSignature(v) }
     fun setDeliveryReports(v: Boolean) = update { setDeliveryReports(v) }
 
