@@ -64,7 +64,7 @@ jobs:
           TEXTIDY_KEYSTORE_PASSWORD: ${{ secrets.TEXTIDY_KEYSTORE_PASSWORD }}
           TEXTIDY_KEY_ALIAS: ${{ secrets.TEXTIDY_KEY_ALIAS }}
           TEXTIDY_KEY_PASSWORD: ${{ secrets.TEXTIDY_KEY_PASSWORD }}
-        run: ./gradlew testReleaseUnitTest assembleRelease
+        run: ./gradlew test assembleRelease
 
       - name: Remove the signing key
         if: always()
