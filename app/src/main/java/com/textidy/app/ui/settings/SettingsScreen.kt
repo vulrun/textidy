@@ -61,7 +61,6 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
@@ -75,7 +74,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -118,24 +116,25 @@ fun SettingsScreen(readOnly: Boolean, onSetDefault: () -> Unit, onBack: () -> Un
     val s by vm.settings.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
-    val folderName by vm.backupFolderName.collectAsStateWithLifecycle()
+    val locationName by vm.backupLocationName.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val hour24 = LocalHour24.current
     val snackbar = remember { SnackbarHostState() }
     var choice by remember { mutableStateOf<Choice?>(null) }
     var confirmCleanup by remember { mutableStateOf(false) }
     var editSignature by remember { mutableStateOf(false) }
-    // What to do once the folder picker returns.
+    // What to do once the backup location picker returns.
     var autoDaysAfterPick by rememberSaveable { mutableStateOf<Int?>(null) }
     var backUpAfterPick by rememberSaveable { mutableStateOf(false) }
     val sourceUrl = stringResource(R.string.source_url)
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val scheme = MaterialTheme.colorScheme
     val colors = TextidyTheme.colors
-    val hasFolder = s.backupFolder != null && folderName != null
+    val hasLocation = s.backupLocation != null && locationName != null
 
-    val folderLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null) vm.chooseBackupFolder(uri, autoDaysAfterPick, backUpAfterPick)
+    // A file, not a folder: Google Drive lets apps keep writing to a file but doesn't offer folders.
+    val locationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) vm.chooseBackupLocation(uri, autoDaysAfterPick, backUpAfterPick)
         autoDaysAfterPick = null
         backUpAfterPick = false
     }
@@ -308,34 +307,34 @@ fun SettingsScreen(readOnly: Boolean, onSetDefault: () -> Unit, onBack: () -> Un
                     enabled = busy == null,
                     showChevron = true,
                     onClick = {
-                        if (hasFolder) {
+                        if (hasLocation) {
                             vm.backUpNow()
                         } else {
                             backUpAfterPick = true
-                            folderLauncher.launch(null)
+                            locationLauncher.launch(BackupManager.AUTO_FILE_NAME)
                         }
                     },
                 )
                 GroupDivider()
                 GroupRow(
                     "Automatic backup",
-                    subtitle = "Keeps the file in your backup folder up to date",
+                    subtitle = "Keeps your backup file up to date",
                     icon = Icons.Outlined.Update,
                     onClick = { choice = Choice.AUTO_BACKUP },
                     trailing = { ValueLabel(backupFrequency(s.autoBackupDays)) },
                 )
                 GroupDivider()
                 GroupRow(
-                    "Backup folder",
+                    "Backup location",
                     subtitle = when {
-                        folderName != null -> folderName
-                        s.backupFolder != null -> "Can't open this folder any more. Choose it again."
+                        locationName != null -> locationName
+                        s.backupLocation != null -> "Can't open the backup file any more. Choose it again."
                         else -> "Not chosen yet"
                     },
                     icon = Icons.Outlined.Folder,
                     iconTint = scheme.secondary,
                     showChevron = true,
-                    onClick = { folderLauncher.launch(null) },
+                    onClick = { locationLauncher.launch(BackupManager.AUTO_FILE_NAME) },
                 )
                 GroupDivider()
                 GroupRow(
@@ -369,7 +368,10 @@ fun SettingsScreen(readOnly: Boolean, onSetDefault: () -> Unit, onBack: () -> Un
                     }
                 }
             }
-            GroupFootnote("Backups go into one file, ${BackupManager.AUTO_FILE_NAME}, which is replaced each time.")
+            GroupFootnote(
+                "Back up now and automatic backups replace one file each time. " +
+                    "Save it in Google Drive to keep a copy off this phone.",
+            )
 
             SectionLabel("Appearance")
             RowGroup {
@@ -471,16 +473,16 @@ fun SettingsScreen(readOnly: Boolean, onSetDefault: () -> Unit, onBack: () -> Un
             options = listOf(0, 1, 7, 30).map { it to backupFrequency(it) },
             selected = s.autoBackupDays,
             onSelect = { days ->
-                if (days > 0 && !hasFolder) {
+                if (days > 0 && !hasLocation) {
                     // Ask where to save before the first automatic backup.
                     autoDaysAfterPick = days
-                    folderLauncher.launch(null)
+                    locationLauncher.launch(BackupManager.AUTO_FILE_NAME)
                 } else {
                     vm.setAutoBackup(days)
                 }
             },
             onDismiss = dismiss,
-            note = "Runs when the battery isn't low. Pick a folder on this phone or a memory card.",
+            note = "Runs when the battery isn't low. The backup file can be in Google Drive or on this phone.",
         )
         null -> Unit
     }
@@ -683,41 +685,37 @@ private fun <T> Segmented(
     }
 }
 
+/** App name, version and licence, on the same plain card as the other settings groups. */
 @Composable
 private fun AboutCard() {
-    Surface(
-        shape = MaterialTheme.shapes.large,
-        color = Color.Transparent,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.screen),
-    ) {
-        Box(Modifier.background(Brush.linearGradient(TextidyTheme.colors.brandGradient))) {
-            Row(Modifier.padding(Spacing.l + 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier.size(56.dp).clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.16f)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        painterResource(R.drawable.ic_launcher_foreground),
-                        null,
-                        tint = Color.White,
-                        modifier = Modifier.requiredSize(76.dp),
-                    )
-                }
-                Spacer(Modifier.width(Spacing.l))
-                Column {
-                    Text("Textidy", style = MaterialTheme.typography.titleLarge, color = Color.White)
-                    Text(
-                        "Version ${BuildConfig.VERSION_NAME}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Color.White.copy(alpha = 0.85f),
-                    )
-                    Spacer(Modifier.height(Spacing.xs))
-                    Text(
-                        "Free and open source · Apache License 2.0\nNo internet access. Your messages stay on this phone.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.75f),
-                    )
-                }
+    val scheme = MaterialTheme.colorScheme
+    RowGroup {
+        Row(Modifier.padding(Spacing.l), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(56.dp).clip(RoundedCornerShape(18.dp)).background(scheme.primary.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painterResource(R.drawable.ic_launcher_foreground),
+                    null,
+                    tint = scheme.primary,
+                    modifier = Modifier.requiredSize(76.dp),
+                )
+            }
+            Spacer(Modifier.width(Spacing.l))
+            Column {
+                Text("Textidy", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
+                Text(
+                    "Version ${BuildConfig.VERSION_NAME}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = scheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(Spacing.xs))
+                Text(
+                    "Free and open source · Apache License 2.0\nNo internet access. Your messages stay on this phone.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                )
             }
         }
     }

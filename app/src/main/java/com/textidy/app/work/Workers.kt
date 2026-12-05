@@ -83,13 +83,13 @@ class CleanupWorker(context: Context, params: WorkerParameters) : CoroutineWorke
     }
 }
 
-/** Saves a backup into the user's chosen folder every few days. */
+/** Saves a backup to the user's chosen backup location every few days. */
 class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result = try {
-        applicationContext.appContainer.backUpToFolder()
+        applicationContext.appContainer.backUpToLocation()
         Result.success()
     } catch (e: SecurityException) {
-        // Access to the folder was revoked; the Settings screen asks for a new one.
+        // Access to the backup location was revoked; the Settings screen asks for a new one.
         Result.failure()
     } catch (e: Exception) {
         Result.retry()

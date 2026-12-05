@@ -38,8 +38,8 @@ Uninstalling the app deletes it.
 ## Backups
 
 When you make a backup, Textidy writes one file with your messages and the data above to the place you
-choose with Android's file picker. If you pick a cloud folder (for example Google Drive), that cloud
-app uploads the file under its own privacy policy. Textidy never uploads anything itself. A backup file
+choose with Android's file picker. If you pick a place in a cloud app (for example Google Drive), that
+cloud app uploads the file under its own privacy policy. Textidy never uploads anything itself. A backup file
 is not encrypted, so keep it somewhere you trust.
 
 ## Permissions

@@ -69,12 +69,12 @@ class AppContainer(context: Context) {
     }
 
     /**
-     * Writes the rolling backup file into the chosen backup folder and records when it happened.
-     * Returns null when no folder has been chosen.
+     * Writes the rolling backup file at the chosen backup location and records when it happened.
+     * Returns null when no location has been chosen.
      */
-    suspend fun backUpToFolder(onProgress: (Int) -> Unit = {}): BackupManager.Result? {
-        val folder = settings.current().backupFolder ?: return null
-        val (result, bytes) = backup.exportToFolder(Uri.parse(folder), onProgress)
+    suspend fun backUpToLocation(onProgress: (Int) -> Unit = {}): BackupManager.Result? {
+        val location = settings.current().backupLocation ?: return null
+        val (result, bytes) = backup.exportToLocation(Uri.parse(location), onProgress)
         settings.recordBackup(System.currentTimeMillis(), result.messages, bytes)
         return result
     }
