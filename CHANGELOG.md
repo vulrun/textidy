@@ -9,6 +9,14 @@ before tagging (see [docs/RELEASING.md](docs/RELEASING.md)).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-05
+
+### Added
+
+- **Settings → Lock screen**: OTP and payment notifications are now kept off the lock screen until you
+  unlock (they still make their sound). Choose **Hide all messages** to hide every message notification,
+  or **Follow phone setting** to show them as before.
+
 ## [0.3.0] - 2026-12-05
 
 ### Added
