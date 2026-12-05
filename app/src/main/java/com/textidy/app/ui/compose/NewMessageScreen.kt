@@ -202,7 +202,7 @@ fun NewMessageScreen(
                                     .padding(horizontal = Spacing.screen, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Avatar(s.name, false, SenderInfo.senderKey(s.number), 44.dp)
+                                Avatar(s.name, false, SenderInfo.senderKey(s.number), 40.dp)
                                 Spacer(Modifier.width(14.dp))
                                 Column {
                                     Text(s.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)

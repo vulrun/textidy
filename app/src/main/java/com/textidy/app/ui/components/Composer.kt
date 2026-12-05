@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.textidy.app.ui.theme.MessageTextStyle
 import com.textidy.app.ui.theme.NumericFeatures
 import com.textidy.app.ui.theme.Spacing
 
@@ -71,14 +72,14 @@ fun MessageComposer(
             contentAlignment = Alignment.CenterStart,
         ) {
             if (value.isEmpty()) {
-                Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant)
+                Text(placeholder, style = MessageTextStyle, color = scheme.onSurfaceVariant)
             }
             BasicTextField(
                 value = value,
                 onValueChange = onValueChange,
                 enabled = enabled,
                 maxLines = 6,
-                textStyle = MaterialTheme.typography.bodyLarge.copy(color = scheme.onSurface),
+                textStyle = MessageTextStyle.copy(color = scheme.onSurface),
                 cursorBrush = SolidColor(scheme.primary),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier.fillMaxWidth(),

@@ -194,7 +194,7 @@ private fun ResultRow(r: SearchResult, query: String, onClick: () -> Unit) {
             .padding(horizontal = Spacing.screen, vertical = Spacing.m),
         verticalAlignment = Alignment.Top,
     ) {
-        Avatar(r.title, r.isBusiness, r.key, size = 44.dp)
+        Avatar(r.title, r.isBusiness, r.key, size = 40.dp)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

@@ -9,6 +9,14 @@ before tagging (see [docs/RELEASING.md](docs/RELEASING.md)).
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-05
+
+### Changed
+
+- Text outside messages is a little smaller and avatars in lists are smaller, so more fits on the
+  screen at the phone's default display size. Message text keeps its size.
+- **Reminders** moved from the inbox's top bar into the **⋮** menu.
+
 ## [0.2.0] - 2026-12-05
 
 ### Changed

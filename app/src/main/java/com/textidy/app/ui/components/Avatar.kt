@@ -25,7 +25,7 @@ import com.textidy.app.ui.theme.TextidyTheme
  * a glance. The colour pair is picked from [key], so a sender keeps its colour everywhere.
  */
 @Composable
-fun Avatar(title: String, isBusiness: Boolean, key: String, size: Dp = 48.dp, modifier: Modifier = Modifier) {
+fun Avatar(title: String, isBusiness: Boolean, key: String, size: Dp = 42.dp, modifier: Modifier = Modifier) {
     val palette = TextidyTheme.colors.avatars
     val (bg, fg) = palette[(key.hashCode() and 0x7FFFFFFF) % palette.size]
     val initial = title.firstOrNull { it.isLetter() }?.uppercaseChar()
