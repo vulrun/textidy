@@ -80,12 +80,13 @@ Long-press a conversation for:
 The **⋮** menu at the top has:
 
 - **Unread messages**: every unread conversation across all tabs, in one list.
+- **Reminders**: see [Reminders](#reminders). The number next to it is how many are coming up.
 - **Mark all as read**: asks first and tells you how many conversations it affects. It is greyed out
   when nothing is unread.
 - **Blocked senders**
 - **Settings**
 
-The search icon searches the text of every message. The calendar icon opens [Reminders](#reminders).
+The search icon searches the text of every message.
 The **Start chat** button writes a new message to a contact or number.
 
 ## Conversations
@@ -146,7 +147,7 @@ away if that has passed too. Tap **Done** in the notification or in the Reminder
 
 Add your own from any message: long-press it and choose **Remind me**.
 
-The **Reminders** screen (calendar icon in the inbox) shows how many are upcoming, overdue and done,
+The **Reminders** screen (**⋮** menu in the inbox) shows how many are upcoming, overdue and done,
 and lists each group. Tap a reminder to open the conversation it came from.
 
 ## Notifications

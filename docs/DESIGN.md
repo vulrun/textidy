@@ -50,20 +50,23 @@ Never hard-code a colour in a screen. If a new meaning is needed, add a token he
 
 ## Type (`Type.kt`)
 
-System sans-serif, tuned weights and tracking. Large sizes are tracked slightly tighter.
+System sans-serif, tuned weights and tracking. Large sizes are tracked slightly tighter. Sizes are a
+step below the Material 3 baseline so lists and settings stay light at the default display size;
+message text keeps the full 16sp through `MessageTextStyle`.
 
 | Style | Size / line | Weight | Use |
 |---|---|---|---|
-| `headlineLarge` | 30 / 36 | SemiBold | Onboarding headline |
-| `headlineMedium` | 28 / 34 | SemiBold | Large collapsing titles (Settings, Reminders…) |
-| `headlineSmall` | 24 / 30 | SemiBold | Inbox title, big numbers in stat cards |
-| `titleLarge` | 20 / 26 | SemiBold | Empty-state titles, OTP code in a bubble |
-| `titleMedium` | 16 / 22 | SemiBold | Row titles (Medium when read, Bold when unread) |
-| `bodyLarge` | 16 / 23 | Regular | Message text, settings row titles |
-| `bodyMedium` | 14 / 20 | Regular | Snippets, descriptions |
-| `bodySmall` | 12 / 16 | Regular | Row subtitles, helper text |
-| `labelLarge` | 14 / 20 | SemiBold | Buttons, tab pills |
-| `labelMedium` | 12 / 16 | Medium | Timestamps, pills, section labels (uppercase, +0.9sp) |
+| `headlineLarge` | 28 / 34 | SemiBold | Onboarding headline |
+| `headlineMedium` | 26 / 32 | SemiBold | Large collapsing titles (Settings, Reminders…) |
+| `headlineSmall` | 22 / 28 | SemiBold | Inbox title, big numbers in stat cards |
+| `titleLarge` | 19 / 25 | SemiBold | Empty-state titles, OTP code in a bubble |
+| `titleMedium` | 15 / 21 | SemiBold | Row titles (Medium when read, Bold when unread) |
+| `MessageTextStyle` | 16 / 23 | Regular | Message bubbles and the composer |
+| `bodyLarge` | 15 / 22 | Regular | Settings row titles, search and recipient fields |
+| `bodyMedium` | 13 / 19 | Regular | Snippets, descriptions |
+| `bodySmall` | 11.5 / 15.5 | Regular | Row subtitles, helper text |
+| `labelLarge` | 13 / 19 | SemiBold | Buttons, tab pills |
+| `labelMedium` | 11.5 / 15.5 | Medium | Timestamps, pills, section labels (uppercase, +0.9sp) |
 
 Digits that people compare or copy (OTPs, counts, amounts) use tabular figures:
 `style.copy(fontFeatureSettings = NumericFeatures)`.

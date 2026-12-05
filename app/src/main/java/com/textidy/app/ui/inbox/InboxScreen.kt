@@ -32,8 +32,6 @@ import androidx.compose.material.icons.outlined.MarkEmailRead
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -158,15 +156,6 @@ fun InboxScreen(
                 scrollBehavior = scrollBehavior,
                 actions = {
                     IconButton(onClick = onSearch) { Icon(Icons.Outlined.Search, "Search") }
-                    IconButton(onClick = onReminders) {
-                        BadgedBox(badge = {
-                            if (state.upcomingReminders > 0) {
-                                Badge(containerColor = MaterialTheme.colorScheme.primary) { Text("${state.upcomingReminders}") }
-                            }
-                        }) {
-                            Icon(Icons.Outlined.Event, "Reminders")
-                        }
-                    }
                     Box {
                         IconButton(onClick = { menuOpen = true }) { Icon(Icons.Outlined.MoreVert, "More options") }
                         DropdownMenu(
@@ -180,6 +169,12 @@ fun InboxScreen(
                                 leadingIcon = { Icon(Icons.Outlined.MarkEmailUnread, null) },
                                 trailingIcon = { if (totalUnread > 0) CountBadge(totalUnread) },
                                 onClick = { menuOpen = false; onUnread() },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Reminders") },
+                                leadingIcon = { Icon(Icons.Outlined.Event, null) },
+                                trailingIcon = { if (state.upcomingReminders > 0) CountBadge(state.upcomingReminders) },
+                                onClick = { menuOpen = false; onReminders() },
                             )
                             // Applies to the tab on screen; the Starred tab has nothing to mark.
                             val current = tabs.getOrNull(pagerState.currentPage)

@@ -93,8 +93,9 @@ import com.textidy.app.ui.components.NoticeStrip
 import com.textidy.app.ui.components.OtpChip
 import com.textidy.app.ui.components.SheetAction
 import com.textidy.app.ui.components.textidyBarColors
-import com.textidy.app.ui.theme.TextidyTheme
+import com.textidy.app.ui.theme.MessageTextStyle
 import com.textidy.app.ui.theme.Spacing
+import com.textidy.app.ui.theme.TextidyTheme
 import com.textidy.app.ui.util.ClipboardHelper
 import com.textidy.app.ui.util.TimeFormat
 import java.time.Instant
@@ -464,7 +465,7 @@ private fun MessageBubble(
             Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
                 LinkifiedText(
                     message.body,
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = MessageTextStyle,
                     color = if (message.isFailed) scheme.onErrorContainer else onBubble,
                     linkColor = if (incoming) scheme.primary else onBubble,
                 )

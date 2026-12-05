@@ -44,7 +44,7 @@ internal fun ConversationRow(
         verticalAlignment = Alignment.Top,
     ) {
         Avatar(conversation.title, conversation.isBusiness, conversation.key)
-        Spacer(Modifier.width(14.dp))
+        Spacer(Modifier.width(Spacing.m))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
