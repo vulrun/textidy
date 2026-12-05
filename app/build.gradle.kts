@@ -2,7 +2,6 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
 }
@@ -13,7 +12,12 @@ val releaseKeystore: String? = System.getenv("TEXTIDY_KEYSTORE")
 
 android {
     namespace = "com.textidy.app"
-    compileSdk = 35
+    // Compose 1.13 needs compileSdk 37.1 or later.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "com.textidy.app"
@@ -67,6 +71,8 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+        // AGP 9 turns resValues off by default; defaultConfig.resValue("source_url") needs it.
+        resValues = true
     }
 
     packaging {
