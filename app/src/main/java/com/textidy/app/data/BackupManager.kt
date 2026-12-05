@@ -21,6 +21,7 @@ import com.textidy.app.work.ReminderScheduler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.InputStreamReader
+import java.io.OutputStream
 import java.io.OutputStreamWriter
 import java.time.Instant
 import java.time.LocalDate
@@ -37,9 +38,7 @@ class BackupManager(private val context: Context, private val db: AppDatabase) {
 
     suspend fun export(target: Uri, onProgress: (Int) -> Unit = {}): Result = withContext(Dispatchers.IO) {
         var count = 0
-        val output = context.contentResolver.openOutputStream(target, "wt")
-            ?: throw IllegalStateException("Could not open the backup file")
-        JsonWriter(OutputStreamWriter(output, Charsets.UTF_8)).use { w ->
+        JsonWriter(OutputStreamWriter(openForWriting(target), Charsets.UTF_8)).use { w ->
             w.beginObject()
             w.name("format").value(FORMAT)
             w.name("version").value(VERSION.toLong())
@@ -270,11 +269,42 @@ class BackupManager(private val context: Context, private val db: AppDatabase) {
         "$date|$type|$address|${body.hashCode()}"
 
     /**
+     * "wt" so a shorter backup doesn't leave the end of the old one behind. If a storage provider
+     * rejects that mode, plain "w" is tried, which replaces the whole file on providers that upload it.
+     */
+    private fun openForWriting(target: Uri): OutputStream {
+        val resolver = context.contentResolver
+        val truncating = try {
+            resolver.openOutputStream(target, "wt")
+        } catch (e: IllegalArgumentException) {
+            null
+        } catch (e: UnsupportedOperationException) {
+            null
+        }
+        return truncating
+            ?: resolver.openOutputStream(target, "w")
+            ?: throw IllegalStateException("Could not open the backup file")
+    }
+
+    /**
+     * Back up now and automatic backups. [location] is either one file (a document URI, which is
+     * what Google Drive offers, since it doesn't give apps a folder) that is replaced each time, or a
+     * folder (a tree URI, as chosen in Textidy 0.1.0) holding [AUTO_FILE_NAME].
+     * Returns the result and the file size in bytes.
+     */
+    suspend fun exportToLocation(location: Uri, onProgress: (Int) -> Unit = {}): Pair<Result, Long> =
+        if (DocumentsContract.isTreeUri(location)) {
+            exportToFolder(location, onProgress)
+        } else {
+            export(location, onProgress) to sizeOf(location)
+        }
+
+    /**
      * Automatic backup into a folder the user picked ([folder] is a document tree URI).
      * Keeps one rolling file, [AUTO_FILE_NAME], which is overwritten each time.
      * Returns the result and the file size in bytes.
      */
-    suspend fun exportToFolder(folder: Uri, onProgress: (Int) -> Unit = {}): Pair<Result, Long> = withContext(Dispatchers.IO) {
+    private suspend fun exportToFolder(folder: Uri, onProgress: (Int) -> Unit = {}): Pair<Result, Long> = withContext(Dispatchers.IO) {
         val resolver = context.contentResolver
         val parentId = DocumentsContract.getTreeDocumentId(folder)
         val parent = DocumentsContract.buildDocumentUriUsingTree(folder, parentId)
@@ -305,11 +335,20 @@ class BackupManager(private val context: Context, private val db: AppDatabase) {
         0L
     }
 
-    /** Human name of a picked folder, e.g. "Backups". */
-    fun folderName(folder: Uri): String? = try {
-        val doc = DocumentsContract.buildDocumentUriUsingTree(folder, DocumentsContract.getTreeDocumentId(folder))
-        context.contentResolver.query(doc, arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)
+    /**
+     * Human name of the backup location: a folder's name, e.g. "Backups", or a file's name, e.g.
+     * "Google Drive · textidy-auto-backup.json". Null when it can't be opened any more.
+     */
+    fun locationName(location: Uri): String? = try {
+        val doc = if (DocumentsContract.isTreeUri(location)) {
+            DocumentsContract.buildDocumentUriUsingTree(location, DocumentsContract.getTreeDocumentId(location))
+        } else {
+            location
+        }
+        val name = context.contentResolver
+            .query(doc, arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)
             ?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+        if (name != null && location.authority?.startsWith(GOOGLE_DRIVE_AUTHORITY) == true) "Google Drive · $name" else name
     } catch (e: Exception) {
         null
     }
@@ -321,5 +360,7 @@ class BackupManager(private val context: Context, private val db: AppDatabase) {
         private const val NOT_A_BACKUP = "This is not a Textidy backup file."
         const val VERSION = 1
         const val AUTO_FILE_NAME = "textidy-auto-backup.json"
+        /** Google Drive's storage provider; its files are named as such in Settings. */
+        private const val GOOGLE_DRIVE_AUTHORITY = "com.google.android.apps.docs"
     }
 }

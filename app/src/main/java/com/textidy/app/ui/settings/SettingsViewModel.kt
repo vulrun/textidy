@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.io.FileNotFoundException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SettingsViewModel(private val app: Application) : AndroidViewModel(app) {
@@ -30,11 +31,11 @@ class SettingsViewModel(private val app: Application) : AndroidViewModel(app) {
     val settings: StateFlow<AppSettings> = c.settings.settings
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppSettings())
 
-    /** Display name of the backup folder; null when none is chosen or access was lost. */
-    val backupFolderName: StateFlow<String?> = c.settings.settings
-        .map { it.backupFolder }
+    /** Display name of the backup location; null when none is chosen or access was lost. */
+    val backupLocationName: StateFlow<String?> = c.settings.settings
+        .map { it.backupLocation }
         .distinctUntilChanged()
-        .map { folder -> folder?.let { c.backup.folderName(Uri.parse(it)) } }
+        .map { location -> location?.let { c.backup.locationName(Uri.parse(it)) } }
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -85,34 +86,39 @@ class SettingsViewModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * Saves the folder the user picked and keeps access to it after restarts. When [thenBackUp]
-     * is set the first backup is made straight away; [autoDays] turns automatic backups on.
+     * Saves the backup file the user picked (in Google Drive, on the phone or in another app) and
+     * keeps access to it after restarts. When [thenBackUp] is set the first backup is made straight
+     * away; [autoDays] turns automatic backups on.
      */
-    fun chooseBackupFolder(folder: Uri, autoDays: Int? = null, thenBackUp: Boolean = false) {
+    fun chooseBackupLocation(location: Uri, autoDays: Int? = null, thenBackUp: Boolean = false) {
         viewModelScope.launch {
             val resolver = app.contentResolver
             val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
             try {
-                resolver.takePersistableUriPermission(folder, flags)
+                resolver.takePersistableUriPermission(location, flags)
             } catch (e: SecurityException) {
-                _message.value = "Can't save to that folder. Pick another one."
+                _message.value = "Can't keep saving there. Pick another place."
                 return@launch
             }
-            // Let go of the old folder so the app does not collect grants.
-            settings.value.backupFolder?.let(Uri::parse)?.takeIf { it != folder }?.let { old ->
+            // Let go of the old location so the app does not collect grants.
+            settings.value.backupLocation?.let(Uri::parse)?.takeIf { it != location }?.let { old ->
                 runCatching { resolver.releasePersistableUriPermission(old, flags) }
             }
             val days = autoDays ?: settings.value.autoBackupDays
-            c.settings.setAutoBackup(days, folder.toString())
+            c.settings.setAutoBackup(days, location.toString())
             AutoBackupWorker.schedule(app, days)
             if (thenBackUp) backUpNow()
         }
     }
 
-    /** Backs up into the backup folder. The screen asks for a folder first when there is none. */
+    /** Backs up to the backup location. The screen asks where to save first when there is none. */
     fun backUpNow() = runTask("Backing up…") {
-        val result = c.backUpToFolder { _busy.value = "Backing up… $it messages" }
-            ?: return@runTask "Choose a backup folder first"
+        val result = try {
+            c.backUpToLocation { _busy.value = "Backing up… $it messages" }
+        } catch (e: FileNotFoundException) {
+            // The backup file was deleted or moved, e.g. in Google Drive.
+            return@runTask "Can't find the backup file any more. Choose where to save it again."
+        } ?: return@runTask "Choose where to save backups first"
         "Backed up ${result.messages} messages"
     }
 
@@ -139,7 +145,7 @@ class SettingsViewModel(private val app: Application) : AndroidViewModel(app) {
             _message.value = try {
                 block()
             } catch (e: SecurityException) {
-                "Can't open the backup folder. Choose it again."
+                "Can't open the backup location. Choose it again."
             } catch (e: Exception) {
                 e.message ?: "Something went wrong"
             } finally {

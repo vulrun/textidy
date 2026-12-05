@@ -33,7 +33,7 @@ follow the prompts. Then open Textidy and tap **Set as default SMS app**.
 | **Blocking** | Blocked senders are hidden and silent; their messages are kept in case you need them. |
 | **Starred, unread and search** | Star important messages, see everything unread in one list, search across all messages. |
 | **Quick reply** | Reply, copy an OTP or mark as read straight from the notification. |
-| **Backup and restore** | Automatic daily, weekly or monthly backups to a folder you pick, plus one-off copies to anywhere the file picker can save, including Google Drive. |
+| **Backup and restore** | Automatic daily, weekly or monthly backups, and one-tap **Back up now**, to a file you pick once, including in Google Drive. Plus one-off copies to anywhere the file picker can save. |
 | **Your way** | Light, dark, pure black and wallpaper-colour themes, text size, 12/24-hour time, the tab to open on and a signature. |
 
 The [User guide](docs/USER_GUIDE.md) explains every feature and setting.

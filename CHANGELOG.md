@@ -9,6 +9,13 @@ before tagging (see [docs/RELEASING.md](docs/RELEASING.md)).
 
 ## [Unreleased]
 
+### Changed
+
+- Back up now and automatic backups can save to Google Drive. Choose the backup file once (for example
+  in a Textidy folder in Drive); after that, Back up now replaces it with one tap. A backup folder
+  chosen in 0.1.0 keeps working. **Backup folder** in Settings is now **Backup location**.
+- The About card in Settings uses the same plain style as the other sections.
+
 ## [0.1.0]
 
 First public release.

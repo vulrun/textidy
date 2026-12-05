@@ -211,14 +211,16 @@ choose. Textidy never uploads it anywhere itself.
 ### Automatic backup
 
 1. Settings → Backup → **Automatic backup**, and choose **Every day**, **Every week** or **Every month**.
-2. The first time, pick a folder. Any folder the file picker shows works, including a cloud folder such
-   as Google Drive if its app is installed.
+2. The first time, Android's save screen opens with the name `textidy-auto-backup.json`. Choose where
+   to keep it and tap **Save**. To keep it in Google Drive, open the menu, pick **Drive**, go to a
+   folder (for example one called Textidy) and save there. Drive's app must be installed.
 
-Textidy keeps a single file, `textidy-auto-backup.json`, in that folder and updates it on schedule.
-It waits until the battery isn't low and there's enough storage. **Back up now** updates it straight away.
+Textidy replaces that one file on schedule. It waits until the battery isn't low and there's enough
+storage. **Back up now** replaces it straight away, with one tap; if no file has been chosen yet, it
+asks where to save first. A file in Google Drive is uploaded by the Drive app when the phone is online.
 The Backup section shows when the last backup ran, how many messages it held and how big it was.
 
-To use a different folder, tap **Backup folder**.
+To save somewhere else, tap **Backup location**.
 
 ### One-off copy
 
@@ -317,11 +319,11 @@ Long-press the conversation → **Move to…**. To help improve the rules for ev
 [report it](../CONTRIBUTING.md#reporting-a-misclassified-message).
 
 **Automatic backup stopped working.**
-If the folder was deleted or its app was removed, Textidy loses access. Tap **Backup folder** and
-choose it again.
+If the backup file or its folder was deleted, or the app that stores it was removed, Textidy loses
+access. Tap **Backup location** and choose where to save again.
 
-**"Can't open the backup folder. Choose it again."**
-Same as above: pick the folder again under **Backup folder**.
+**"Can't open the backup location. Choose it again." or "Can't find the backup file any more."**
+Same as above: choose where to save again under **Backup location**.
 
 **Restore says to set Textidy as the default SMS app.**
 Android only lets the default SMS app write messages. Make Textidy the default, restore, and switch back

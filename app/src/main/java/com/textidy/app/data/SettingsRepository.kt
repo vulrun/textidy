@@ -49,8 +49,11 @@ data class AppSettings(
     val signature: String = "",
     /** 0 = off, otherwise days between automatic backups. */
     val autoBackupDays: Int = 0,
-    /** Folder picked with the system file picker (a document tree URI). */
-    val backupFolder: String? = null,
+    /**
+     * Where Back up now and automatic backups write, picked with the system file picker: a single
+     * file's document URI (which works with Google Drive), or a folder's tree URI (Textidy 0.1.0).
+     */
+    val backupLocation: String? = null,
     val lastBackupAt: Long = 0,
     val lastBackupMessages: Int = 0,
     val lastBackupBytes: Long = 0,
@@ -81,7 +84,8 @@ class SettingsRepository(private val context: Context) {
         val use24Hour = booleanPreferencesKey("use_24_hour")
         val signature = stringPreferencesKey("signature")
         val autoBackupDays = intPreferencesKey("auto_backup_days")
-        val backupFolder = stringPreferencesKey("backup_folder")
+        // Named when only folders could be chosen; kept so existing choices still work.
+        val backupLocation = stringPreferencesKey("backup_folder")
         val lastBackupAt = longPreferencesKey("last_backup_at")
         val lastBackupMessages = intPreferencesKey("last_backup_messages")
         val lastBackupBytes = longPreferencesKey("last_backup_bytes")
@@ -107,7 +111,7 @@ class SettingsRepository(private val context: Context) {
                 use24Hour = p[Keys.use24Hour],
                 signature = p[Keys.signature] ?: defaults.signature,
                 autoBackupDays = p[Keys.autoBackupDays] ?: defaults.autoBackupDays,
-                backupFolder = p[Keys.backupFolder],
+                backupLocation = p[Keys.backupLocation],
                 lastBackupAt = p[Keys.lastBackupAt] ?: defaults.lastBackupAt,
                 lastBackupMessages = p[Keys.lastBackupMessages] ?: defaults.lastBackupMessages,
                 lastBackupBytes = p[Keys.lastBackupBytes] ?: defaults.lastBackupBytes,
@@ -134,10 +138,10 @@ class SettingsRepository(private val context: Context) {
     suspend fun setUse24Hour(value: Boolean) = edit { it[Keys.use24Hour] = value }
     suspend fun setSignature(value: String) = edit { it[Keys.signature] = value.trim() }
 
-    /** [days] = 0 turns automatic backups off; the folder is remembered. */
-    suspend fun setAutoBackup(days: Int, folder: String? = null) = edit {
+    /** [days] = 0 turns automatic backups off; the backup location is remembered. */
+    suspend fun setAutoBackup(days: Int, location: String? = null) = edit {
         it[Keys.autoBackupDays] = days
-        if (folder != null) it[Keys.backupFolder] = folder
+        if (location != null) it[Keys.backupLocation] = location
     }
 
     suspend fun recordBackup(at: Long, messages: Int, bytes: Long) = edit {
