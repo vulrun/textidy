@@ -41,6 +41,7 @@ import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.FormatSize
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PhoneAndroid
@@ -88,6 +89,7 @@ import com.textidy.app.BuildConfig
 import com.textidy.app.R
 import com.textidy.app.data.AppSettings
 import com.textidy.app.data.BackupManager
+import com.textidy.app.data.LockScreen
 import com.textidy.app.data.StartTab
 import com.textidy.app.data.TextSize
 import com.textidy.app.data.ThemeMode
@@ -108,7 +110,7 @@ import com.textidy.app.ui.util.TimeFormat
 import java.time.LocalDate
 
 /** Settings that are picked from a short list in a [ChoiceSheet]. */
-private enum class Choice { START_TAB, TEXT_SIZE, OTP, PROMOTIONS, BLOCKED, AUTO_BACKUP }
+private enum class Choice { START_TAB, TEXT_SIZE, LOCK_SCREEN, OTP, PROMOTIONS, BLOCKED, AUTO_BACKUP }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -218,6 +220,13 @@ fun SettingsScreen(readOnly: Boolean, onSetDefault: () -> Unit, onBack: () -> Un
                     subtitle = "Offers stay silent in the Promotions tab unless you switch this on",
                     icon = Icons.Outlined.Campaign,
                     iconTint = colors.warning,
+                )
+                GroupDivider()
+                GroupRow(
+                    "Lock screen",
+                    subtitle = s.lockScreen.label,
+                    icon = Icons.Outlined.Lock,
+                    onClick = { choice = Choice.LOCK_SCREEN },
                 )
                 GroupDivider()
                 GroupRow(
@@ -444,6 +453,15 @@ fun SettingsScreen(readOnly: Boolean, onSetDefault: () -> Unit, onBack: () -> Un
             onDismiss = dismiss,
             note = "Changes text in this app only, on top of your phone's font size.",
         )
+        Choice.LOCK_SCREEN -> ChoiceSheet(
+            title = "On the lock screen",
+            options = LockScreen.entries.map { it to it.label },
+            selected = s.lockScreen,
+            onSelect = vm::setLockScreen,
+            onDismiss = dismiss,
+            note = "Hidden notifications still make their sound and show once you unlock. " +
+                "This needs a screen lock such as a PIN, pattern or fingerprint.",
+        )
         Choice.OTP -> ChoiceSheet(
             title = "Delete old one-time passwords",
             options = listOf<Pair<Int?, String>>(null to "Never") + listOf(1, 7, 30).map { it to "After ${period(it)}" },
@@ -563,6 +581,13 @@ private val StartTab.label: String
         StartTab.TRANSACTIONS -> "Transactions"
         StartTab.PROMOTIONS -> "Promotions"
         StartTab.LATEST -> "Latest message"
+    }
+
+private val LockScreen.label: String
+    get() = when (this) {
+        LockScreen.FOLLOW_PHONE -> "Follow phone setting"
+        LockScreen.HIDE_SENSITIVE -> "Hide codes and payments"
+        LockScreen.HIDE_ALL -> "Hide all messages"
     }
 
 private val TextSize.label: String

@@ -27,6 +27,12 @@ enum class StartTab { PERSONAL, TRANSACTIONS, PROMOTIONS, LATEST }
 /** App-wide text scale on top of the phone's own font size. */
 enum class TextSize(val scale: Float) { SMALL(0.9f), DEFAULT(1f), LARGE(1.15f), LARGEST(1.3f) }
 
+/**
+ * Which message notifications stay off the lock screen until the phone is unlocked. Hidden ones
+ * still make their sound. [FOLLOW_PHONE] leaves it to the phone's own lock screen setting.
+ */
+enum class LockScreen { FOLLOW_PHONE, HIDE_SENSITIVE, HIDE_ALL }
+
 data class AppSettings(
     /** Off by default: deleting messages automatically should be the user's choice. */
     val otpAutoDelete: Boolean = false,
@@ -36,6 +42,8 @@ data class AppSettings(
     /** 0 = never delete. */
     val blockedRetentionDays: Int = 0,
     val notifyPromotions: Boolean = false,
+    /** OTPs and payments are kept off the lock screen unless the user chooses otherwise. */
+    val lockScreen: LockScreen = LockScreen.HIDE_SENSITIVE,
     val smartReminders: Boolean = true,
     val deliveryReports: Boolean = false,
     val theme: ThemeMode = ThemeMode.SYSTEM,
@@ -61,6 +69,13 @@ data class AppSettings(
     /** True when at least one clean-up rule is on. */
     val anyCleanupRule: Boolean get() = otpAutoDelete || promoRetentionDays > 0 || blockedRetentionDays > 0
 
+    /** Whether a message notification is kept off the lock screen; [sensitive] = OTP or payment. */
+    fun hidesOnLockScreen(sensitive: Boolean): Boolean = when (lockScreen) {
+        LockScreen.FOLLOW_PHONE -> false
+        LockScreen.HIDE_SENSITIVE -> sensitive
+        LockScreen.HIDE_ALL -> true
+    }
+
     /** [text] with the signature appended, ready to send. */
     fun signed(text: String): String =
         if (signature.isBlank()) text else "${text.trimEnd()}\n${signature.trim()}"
@@ -74,6 +89,7 @@ class SettingsRepository(private val context: Context) {
         val promoRetentionDays = intPreferencesKey("promo_retention_days")
         val blockedRetentionDays = intPreferencesKey("blocked_retention_days")
         val notifyPromotions = booleanPreferencesKey("notify_promotions")
+        val lockScreen = stringPreferencesKey("lock_screen")
         val smartReminders = booleanPreferencesKey("smart_reminders")
         val deliveryReports = booleanPreferencesKey("delivery_reports")
         val theme = stringPreferencesKey("theme")
@@ -101,6 +117,7 @@ class SettingsRepository(private val context: Context) {
                 promoRetentionDays = p[Keys.promoRetentionDays] ?: defaults.promoRetentionDays,
                 blockedRetentionDays = p[Keys.blockedRetentionDays] ?: defaults.blockedRetentionDays,
                 notifyPromotions = p[Keys.notifyPromotions] ?: defaults.notifyPromotions,
+                lockScreen = p[Keys.lockScreen].toEnum(defaults.lockScreen),
                 smartReminders = p[Keys.smartReminders] ?: defaults.smartReminders,
                 deliveryReports = p[Keys.deliveryReports] ?: defaults.deliveryReports,
                 theme = p[Keys.theme].toEnum(defaults.theme),
@@ -128,6 +145,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setPromoRetentionDays(days: Int) = edit { it[Keys.promoRetentionDays] = days }
     suspend fun setBlockedRetentionDays(days: Int) = edit { it[Keys.blockedRetentionDays] = days }
     suspend fun setNotifyPromotions(value: Boolean) = edit { it[Keys.notifyPromotions] = value }
+    suspend fun setLockScreen(value: LockScreen) = edit { it[Keys.lockScreen] = value.name }
     suspend fun setSmartReminders(value: Boolean) = edit { it[Keys.smartReminders] = value }
     suspend fun setDeliveryReports(value: Boolean) = edit { it[Keys.deliveryReports] = value }
     suspend fun setTheme(value: ThemeMode) = edit { it[Keys.theme] = value.name }
