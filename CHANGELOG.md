@@ -9,6 +9,19 @@ before tagging (see [docs/RELEASING.md](docs/RELEASING.md)).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-05
+
+### Added
+
+- Payment notifications: when a bank, card, wallet or UPI message says money was debited or credited,
+  the notification shows the amount in large type, red for a debit and green for a credit, with the
+  account's last digits and a **Mark read** button.
+
+### Changed
+
+- OTP notifications show the code in large type with **Copy** and **Delete** buttons. Delete removes
+  that message.
+
 ## [0.2.1] - 2026-12-05
 
 ### Changed
